@@ -1,0 +1,170 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import CarCard from '../../components/CarCard.astro';
+import { getCarBySlug, searchCars } from '../../lib/cars';
+import { formatPrice, formatMileage, formatPower, fuelLabel } from '../../lib/format';
+import { siteConfig } from '../../config/site';
+
+const { slug } = Astro.params;
+const car = slug ? await getCarBySlug(slug) : null;
+
+if (!car || (!car.published && !Astro.locals.admin)) {
+  return Astro.redirect('/cars');
+}
+
+const related = await searchCars({ brand: car.brand, perPage: 4, sort: 'newest' });
+const others = related.items.filter((c) => c.id !== car.id).slice(0, 3);
+
+const specs = [
+  { label: 'Rok produkcji', value: String(car.year) },
+  { label: 'Przebieg', value: formatMileage(car.mileage) },
+  { label: 'Moc', value: formatPower(car.power) },
+  { label: 'Paliwo', value: fuelLabel(car.fuel) },
+  { label: 'Skrzynia', value: car.transmission },
+  { label: 'Nadwozie', value: car.bodyType },
+  { label: 'Napęd', value: car.drivetrain || '—' },
+  { label: 'Silnik', value: car.engine || '—' },
+  { label: 'Kolor', value: car.color || '—' },
+];
+
+const cover = car.images[0] || '/placeholder-car.svg';
+---
+
+<BaseLayout
+  title={`${car.brand} ${car.model}`}
+  description={car.description ?? `${car.brand} ${car.model} ${car.year} – ${formatPrice(car.price, car.currency)}`}
+  image={cover}
+>
+  <section class="pt-8 pb-20">
+    <div class="container-xl">
+      <nav class="text-sm text-[var(--color-mist-400)] mb-6">
+        <a href="/" class="hover:text-white">Start</a>
+        <span class="mx-2">/</span>
+        <a href="/cars" class="hover:text-white">Samochody</a>
+        <span class="mx-2">/</span>
+        <span class="text-[var(--color-mist-200)]">{car.brand} {car.model}</span>
+      </nav>
+
+      <div class="grid lg:grid-cols-[1.5fr_1fr] gap-10 items-start">
+        <!-- galeria -->
+        <div data-reveal>
+          <div class="card overflow-hidden">
+            <div class="relative aspect-[16/10] bg-[var(--color-ink-900)]">
+              <img id="main-image" src={cover} alt={`${car.brand} ${car.model}`} class="w-full h-full object-cover" onerror="this.src='/placeholder-car.svg'" />
+              {car.sold && <span class="badge absolute top-4 left-4 bg-black/70 text-white">Sprzedane</span>}
+            </div>
+          </div>
+          {
+            car.images.length > 1 && (
+              <div class="mt-4 grid grid-cols-5 gap-3">
+                {car.images.slice(0, 10).map((img, i) => (
+                  <button
+                    type="button"
+                    class="aspect-square rounded-lg overflow-hidden border border-white/10 hover:border-[var(--accent)] transition"
+                    data-thumb={img}
+                  >
+                    <img src={img} alt={`${car.brand} ${car.model} – zdjęcie ${i + 1}`} class="w-full h-full object-cover" loading="lazy" />
+                  </button>
+                ))}
+              </div>
+            )
+          }
+        </div>
+
+        <!-- informacje -->
+        <div data-reveal style="--reveal-delay:100ms">
+          <div class="flex items-center gap-2 mb-3">
+            {car.featured && <span class="badge" style="background:var(--accent);color:white">Wyróżnione</span>}
+            <span class="badge bg-white/5 text-[var(--color-mist-300)]">{car.year}</span>
+          </div>
+          <h1 class="font-[var(--font-display)] text-white text-3xl sm:text-4xl font-extrabold tracking-tight">
+            {car.brand} {car.model}
+          </h1>
+          <p class="mt-4 font-[var(--font-display)] text-3xl font-extrabold text-[var(--accent)]">
+            {formatPrice(car.price, car.currency)}
+          </p>
+
+          <div class="mt-7 card p-5">
+            <dl class="grid grid-cols-2 gap-x-6 gap-y-4">
+              {
+                specs.map((s) => (
+                  <div class="flex flex-col">
+                    <dt class="text-xs uppercase tracking-wide text-[var(--color-mist-500)]">{s.label}</dt>
+                    <dd class="text-white font-medium mt-0.5">{s.value}</dd>
+                  </div>
+                ))
+              }
+            </dl>
+          </div>
+
+          <div class="mt-6 flex flex-col gap-3">
+            <a href={`tel:${siteConfig.contact.phone.replace(/\s/g, '')}`} class="btn btn-accent w-full">
+              Zadzwoń: {siteConfig.contact.phone}
+            </a>
+            <a
+              href={`mailto:${siteConfig.contact.email}?subject=${encodeURIComponent(`Zapytanie: ${car.brand} ${car.model} (${car.year})`)}`}
+              class="btn btn-ghost w-full"
+            >
+              Wyślij zapytanie
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <!-- opis + wyposażenie -->
+      <div class="grid lg:grid-cols-[1.5fr_1fr] gap-10 mt-14">
+        {
+          car.description && (
+            <div data-reveal>
+              <h2 class="text-white font-semibold text-xl mb-4">Opis</h2>
+              <div class="text-[var(--color-mist-300)] leading-relaxed whitespace-pre-line">{car.description}</div>
+            </div>
+          )
+        }
+        {
+          car.features.length > 0 && (
+            <div data-reveal>
+              <h2 class="text-white font-semibold text-xl mb-4">Wyposażenie</h2>
+              <ul class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                {car.features.map((f) => (
+                  <li class="flex items-center gap-2 text-[var(--color-mist-300)]">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                      <polyline points="20 6 9 17 4 12" />
+                    </svg>
+                    {f}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )
+        }
+      </div>
+
+      {
+        others.length > 0 && (
+          <div class="mt-20">
+            <h2 class="font-[var(--font-display)] text-white text-2xl font-extrabold mb-8" data-reveal>
+              Podobne samochody
+            </h2>
+            <div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+              {others.map((c, i) => (
+                <CarCard car={c} delay={i * 70} />
+              ))}
+            </div>
+          </div>
+        )
+      }
+    </div>
+  </section>
+
+  <script>
+    // Miniatury galerii -> podmiana głównego zdjęcia.
+    const main = document.getElementById('main-image') as HTMLImageElement | null;
+    document.querySelectorAll('[data-thumb]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const src = btn.getAttribute('data-thumb');
+        if (main && src) main.src = src;
+      });
+    });
+  </script>
+</BaseLayout>

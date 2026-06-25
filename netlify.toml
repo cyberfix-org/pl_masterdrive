@@ -1,0 +1,20 @@
+# Konfiguracja wdrożenia na Netlify (SSR przez Netlify Functions).
+#
+# WAŻNE: Netlify nie zapewnia trwałego dysku, dlatego lokalny plik SQLite
+# NIE będzie zachowywany między wdrożeniami. Do produkcji na Netlify użyj
+# zdalnej bazy Turso (libSQL) – ustaw DATABASE_URL=libsql://... oraz
+# DATABASE_AUTH_TOKEN w panelu Netlify (Site settings → Environment variables).
+# Szczegóły: docs/DEPLOYMENT.md
+
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+[build.environment]
+  DEPLOY_TARGET = "netlify"
+  NODE_VERSION = "22"
+
+# Wymagane zmienne środowiskowe (ustaw w panelu Netlify):
+#   AUTH_SECRET, DATABASE_URL, DATABASE_AUTH_TOKEN, PUBLIC_SITE_URL
+# Opcjonalne (motyw):
+#   PUBLIC_HERO_ANIMATION, PUBLIC_SECTION_TRANSITION, PUBLIC_ACCENT_COLOR, PUBLIC_SITE_NAME

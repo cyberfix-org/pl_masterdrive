@@ -1,0 +1,152 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Hero from '../components/Hero.astro';
+import SectionTransition from '../components/SectionTransition.astro';
+import CarCard from '../components/CarCard.astro';
+import { getFeaturedCars, countCars } from '../lib/cars';
+import { siteConfig } from '../config/site';
+
+const featured = await getFeaturedCars(6);
+const counts = await countCars();
+
+const heroStats = [
+  { value: `${counts.published}+`, label: 'Aut w ofercie' },
+  { value: '15 lat', label: 'Na rynku premium' },
+  { value: '100%', label: 'Sprawdzona historia' },
+];
+
+const advantages = [
+  {
+    title: 'Wyselekcjonowana kolekcja',
+    desc: 'Każde auto przechodzi rygorystyczną weryfikację techniczną i historyczną przed trafieniem do oferty.',
+    icon: 'shield',
+  },
+  {
+    title: 'Pełna transparentność',
+    desc: 'Kompletna dokumentacja, raport stanu i historia serwisowa dostępne dla każdego pojazdu.',
+    icon: 'doc',
+  },
+  {
+    title: 'Indywidualna obsługa',
+    desc: 'Dedykowany doradca, jazdy próbne pod adres oraz pomoc w finansowaniu i transporcie.',
+    icon: 'star',
+  },
+  {
+    title: 'Gwarancja i wsparcie',
+    desc: 'Rozszerzona gwarancja oraz opieka posprzedażowa w naszym autoryzowanym serwisie.',
+    icon: 'wrench',
+  },
+];
+---
+
+<BaseLayout>
+  <Hero stats={heroStats} />
+
+  <SectionTransition />
+
+  <!-- Wyróżnione auta -->
+  <section id="oferta" class="py-20 md:py-28 bg-[var(--color-ink-900)]">
+    <div class="container-xl">
+      <div class="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12" data-reveal>
+        <div>
+          <p class="badge glass text-[var(--color-mist-200)] mb-4">
+            <span class="w-2 h-2 rounded-full" style="background:var(--accent)"></span>
+            Wyróżnione modele
+          </p>
+          <h2 class="font-[var(--font-display)] text-white text-3xl sm:text-4xl font-extrabold tracking-tight">
+            Perły naszej kolekcji
+          </h2>
+        </div>
+        <a href="/cars" class="btn btn-ghost self-start md:self-auto">
+          Cała oferta
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="5" y1="12" x2="19" y2="12" /><polyline points="12 5 19 12 12 19" />
+          </svg>
+        </a>
+      </div>
+
+      {
+        featured.length ? (
+          <div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            {featured.map((car, i) => (
+              <CarCard car={car} delay={i * 70} />
+            ))}
+          </div>
+        ) : (
+          <div class="card p-12 text-center text-[var(--color-mist-400)]" data-reveal>
+            <p class="text-lg">Brak aut w ofercie.</p>
+            <p class="mt-2 text-sm">Dodaj pojazdy w panelu CMS lub zaimportuj listę z pliku CSV.</p>
+            <a href="/admin" class="btn btn-accent mt-6 inline-flex">Przejdź do panelu</a>
+          </div>
+        )
+      }
+    </div>
+  </section>
+
+  <SectionTransition flip={true} />
+
+  <!-- Dlaczego my -->
+  <section id="dlaczego" class="py-20 md:py-28">
+    <div class="container-xl">
+      <div class="max-w-2xl mb-14" data-reveal>
+        <h2 class="font-[var(--font-display)] text-white text-3xl sm:text-4xl font-extrabold tracking-tight">
+          Dlaczego {siteConfig.name}?
+        </h2>
+        <p class="mt-4 text-[var(--color-mist-300)] text-lg leading-relaxed">
+          Łączymy pasję do motoryzacji z najwyższymi standardami obsługi. Kupując u nas, masz pewność jakości na
+          każdym etapie.
+        </p>
+      </div>
+
+      <div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+        {
+          advantages.map((a, i) => (
+            <div class="card p-6 hover:-translate-y-1 transition-transform duration-300" data-reveal style={`--reveal-delay:${i * 80}ms`}>
+              <div class="w-12 h-12 rounded-xl grid place-items-center mb-5" style="background:color-mix(in srgb, var(--accent) 18%, transparent)">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  {a.icon === 'shield' && <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />}
+                  {a.icon === 'doc' && (
+                    <>
+                      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                      <polyline points="14 2 14 8 20 8" />
+                    </>
+                  )}
+                  {a.icon === 'star' && <polygon points="12 2 15 9 22 9.5 17 14.5 18.5 21.5 12 17.8 5.5 21.5 7 14.5 2 9.5 9 9" />}
+                  {a.icon === 'wrench' && <path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18v3h3l6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.5-.7-.7-2.5z" />}
+                </svg>
+              </div>
+              <h3 class="text-white font-semibold text-lg">{a.title}</h3>
+              <p class="mt-2 text-[var(--color-mist-400)] leading-relaxed text-[0.95rem]">{a.desc}</p>
+            </div>
+          ))
+        }
+      </div>
+    </div>
+  </section>
+
+  <SectionTransition />
+
+  <!-- CTA / kontakt -->
+  <section class="py-20 md:py-28 bg-[var(--color-ink-900)]">
+    <div class="container-xl">
+      <div class="card relative overflow-hidden p-10 md:p-16" data-reveal>
+        <div class="absolute -right-20 -top-20 w-80 h-80 rounded-full blur-3xl opacity-30" style="background:var(--accent)"></div>
+        <div class="relative z-10 max-w-2xl">
+          <h2 class="font-[var(--font-display)] text-white text-3xl sm:text-4xl font-extrabold tracking-tight">
+            Gotowy na jazdę życia?
+          </h2>
+          <p class="mt-4 text-[var(--color-mist-300)] text-lg leading-relaxed">
+            Skontaktuj się z nami, aby umówić prezentację lub jazdę próbną. Nasi doradcy pomogą dobrać auto idealne
+            dla Ciebie.
+          </p>
+          <div class="mt-8 flex flex-wrap gap-4">
+            <a href={`tel:${siteConfig.contact.phone.replace(/\s/g, '')}`} class="btn btn-accent">
+              {siteConfig.contact.phone}
+            </a>
+            <a href={`mailto:${siteConfig.contact.email}`} class="btn btn-ghost">Napisz do nas</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</BaseLayout>

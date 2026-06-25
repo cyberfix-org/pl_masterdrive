@@ -1,0 +1,72 @@
+---
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import { verifyToken, cookieNames, getAdminById, generateTotpSecret, totpQrDataUrl } from '../../lib/auth';
+
+// Stan pending – odczytaj konto z sesji tymczasowej.
+const token = Astro.cookies.get(cookieNames.session)?.value;
+const payload = token ? await verifyToken(token) : null;
+if (!payload || !payload.pending) {
+  return Astro.redirect('/admin/login');
+}
+const admin = await getAdminById(payload.sub);
+if (!admin) return Astro.redirect('/admin/login');
+
+// Wygeneruj kandydujący sekret + kod QR.
+const secret = generateTotpSecret();
+const qr = await totpQrDataUrl(admin.email, secret);
+const hasError = Astro.url.searchParams.get('error') === '1';
+---
+
+<AdminLayout title="Konfiguracja 2FA" bare>
+  <div class="w-full max-w-lg card p-8" data-reveal>
+    <h1 class="font-[var(--font-display)] text-white text-2xl font-extrabold">Skonfiguruj 2FA</h1>
+    <p class="text-[var(--color-mist-400)] mt-1 mb-6">
+      Zabezpiecz konto aplikacją <strong class="text-white">Google Authenticator</strong> (lub zgodną, np. Authy, 1Password).
+    </p>
+
+    {hasError && (
+      <div class="mb-5 rounded-lg border border-red-500/30 bg-red-500/10 text-red-300 px-4 py-3 text-sm">
+        Kod nie pasuje do sekretu. Zeskanuj kod QR ponownie i spróbuj jeszcze raz.
+      </div>
+    )}
+
+    <ol class="space-y-5">
+      <li class="flex gap-4">
+        <span class="flex-none w-7 h-7 rounded-full grid place-items-center text-sm font-bold text-white" style="background:var(--accent)">1</span>
+        <div class="flex-1">
+          <p class="text-white font-medium">Zeskanuj kod QR</p>
+          <div class="mt-3 inline-block bg-white p-3 rounded-xl">
+            <img src={qr} alt="Kod QR 2FA" width="180" height="180" />
+          </div>
+          <details class="mt-3">
+            <summary class="text-sm text-[var(--color-mist-400)] cursor-pointer hover:text-white">Nie możesz zeskanować? Wpisz klucz ręcznie</summary>
+            <code class="mt-2 block bg-[var(--color-ink-900)] border border-white/10 rounded-lg px-3 py-2 text-[var(--accent)] text-sm break-all select-all">{secret}</code>
+          </details>
+        </div>
+      </li>
+      <li class="flex gap-4">
+        <span class="flex-none w-7 h-7 rounded-full grid place-items-center text-sm font-bold text-white" style="background:var(--accent)">2</span>
+        <form method="post" action="/api/auth/setup" class="flex-1 space-y-3">
+          <p class="text-white font-medium">Wpisz wygenerowany kod</p>
+          <input type="hidden" name="secret" value={secret} />
+          <input
+            class="input text-center text-2xl tracking-[0.5em] font-[var(--font-display)]"
+            type="text"
+            name="code"
+            inputmode="numeric"
+            pattern="[0-9]*"
+            maxlength="6"
+            placeholder="000000"
+            required
+            autocomplete="one-time-code"
+          />
+          <button type="submit" class="btn btn-accent w-full">Aktywuj i zaloguj</button>
+        </form>
+      </li>
+    </ol>
+
+    <form method="post" action="/api/auth/logout" class="mt-6 text-center">
+      <button type="submit" class="text-xs text-[var(--color-mist-500)] hover:text-white">← Anuluj</button>
+    </form>
+  </div>
+</AdminLayout>

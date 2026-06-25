@@ -1,0 +1,99 @@
+---
+import '../styles/global.css';
+import { siteConfig } from '../config/site';
+
+interface Props {
+  title?: string;
+  active?: string;
+  bare?: boolean; // bez nawigacji (ekrany logowania)
+}
+const { title, active, bare = false } = Astro.props;
+const admin = Astro.locals.admin;
+
+const nav = [
+  { href: '/admin', label: 'Pulpit', key: 'dashboard', icon: 'grid' },
+  { href: '/admin/cars', label: 'Samochody', key: 'cars', icon: 'car' },
+  { href: '/admin/cars/new', label: 'Dodaj auto', key: 'new', icon: 'plus' },
+  { href: '/admin/import', label: 'Import CSV', key: 'import', icon: 'upload' },
+  { href: '/admin/account', label: 'Konto i 2FA', key: 'account', icon: 'shield' },
+];
+---
+
+<!doctype html>
+<html lang="pl" style={`--accent:${siteConfig.accentColor}`}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title ? `${title} · CMS` : 'CMS'} · {siteConfig.name}</title>
+    <meta name="robots" content="noindex, nofollow" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Sora:wght@600;700;800&display=swap" rel="stylesheet" />
+  </head>
+  <body class="min-h-screen">
+    {
+      bare ? (
+        <main class="min-h-screen grid place-items-center p-6">
+          <slot />
+        </main>
+      ) : (
+        <div class="grid lg:grid-cols-[260px_1fr] min-h-screen">
+          <aside class="bg-[var(--color-ink-900)] border-r border-white/5 p-5 flex flex-col">
+            <a href="/admin" class="flex items-center gap-2 text-white font-[var(--font-display)] text-lg font-extrabold mb-8">
+              <span class="inline-grid place-items-center w-9 h-9 rounded-lg" style="background:var(--accent)">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M5 13l1.5-4.5A2 2 0 0 1 8.4 7h7.2a2 2 0 0 1 1.9 1.5L19 13" />
+                  <path d="M3 13h18v4a1 1 0 0 1-1 1h-1a2 2 0 0 1-4 0H9a2 2 0 0 1-4 0H4a1 1 0 0 1-1-1z" />
+                </svg>
+              </span>
+              <span>
+                {siteConfig.name}
+                <span class="block text-[10px] font-medium tracking-widest text-[var(--color-mist-500)] uppercase">CMS</span>
+              </span>
+            </a>
+
+            <nav class="flex-1 space-y-1">
+              {nav.map((item) => (
+                <a
+                  href={item.href}
+                  class:list={[
+                    'flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition',
+                    active === item.key
+                      ? 'bg-white/[0.06] text-white'
+                      : 'text-[var(--color-mist-400)] hover:text-white hover:bg-white/[0.03]',
+                  ]}
+                >
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    {item.icon === 'grid' && <><rect x="3" y="3" width="7" height="7" /><rect x="14" y="3" width="7" height="7" /><rect x="14" y="14" width="7" height="7" /><rect x="3" y="14" width="7" height="7" /></>}
+                    {item.icon === 'car' && <><path d="M5 13l1.5-4.5A2 2 0 0 1 8.4 7h7.2a2 2 0 0 1 1.9 1.5L19 13" /><path d="M3 13h18v4h-2a2 2 0 0 1-4 0H9a2 2 0 0 1-4 0H3z" /></>}
+                    {item.icon === 'plus' && <><line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" /></>}
+                    {item.icon === 'upload' && <><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="17 8 12 3 7 8" /><line x1="12" y1="3" x2="12" y2="15" /></>}
+                    {item.icon === 'shield' && <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />}
+                  </svg>
+                  {item.label}
+                </a>
+              ))}
+            </nav>
+
+            <div class="mt-6 pt-5 border-t border-white/5">
+              <a href="/" target="_blank" class="block text-sm text-[var(--color-mist-400)] hover:text-white mb-3">↗ Zobacz stronę</a>
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs text-[var(--color-mist-500)] truncate" title={admin?.email}>{admin?.email}</span>
+                <form method="post" action="/api/auth/logout">
+                  <button type="submit" class="text-xs text-[var(--accent)] hover:underline">Wyloguj</button>
+                </form>
+              </div>
+            </div>
+          </aside>
+
+          <div class="bg-[var(--color-ink-950)]">
+            <main class="p-6 md:p-10 max-w-6xl">
+              <slot />
+            </main>
+          </div>
+        </div>
+      )
+    }
+  </body>
+</html>

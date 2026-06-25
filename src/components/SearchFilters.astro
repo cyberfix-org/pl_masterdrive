@@ -1,0 +1,132 @@
+---
+import { fuelLabel } from '../lib/format';
+
+interface Facets {
+  brands: Record<string, string[]>;
+  fuels: string[];
+  bodyTypes: string[];
+  yearRange: number[];
+  priceRange: number[];
+}
+interface Props {
+  facets: Facets;
+  values: Record<string, string | undefined>;
+  action?: string;
+}
+const { facets, values, action = '/cars' } = Astro.props;
+const brands = Object.keys(facets.brands).sort();
+const v = (k: string) => values[k] ?? '';
+---
+
+<form method="get" action={action} class="card p-5 sticky top-20" data-search-filters>
+  <div class="flex items-center justify-between mb-4">
+    <h2 class="text-white font-semibold">Wyszukiwarka</h2>
+    <a href={action} class="text-xs text-[var(--color-mist-400)] hover:text-white">Wyczyść</a>
+  </div>
+
+  <div class="space-y-4">
+    <div>
+      <label class="label" for="q">Szukaj</label>
+      <input class="input" type="search" id="q" name="q" value={v('q')} placeholder="marka, model, kolor..." />
+    </div>
+
+    <div>
+      <label class="label" for="brand">Marka</label>
+      <select class="input" id="brand" name="brand" data-brand-select>
+        <option value="">Wszystkie marki</option>
+        {brands.map((b) => <option value={b} selected={v('brand') === b}>{b}</option>)}
+      </select>
+    </div>
+
+    <div>
+      <label class="label" for="model">Model</label>
+      <select class="input" id="model" name="model" data-model-select>
+        <option value="">Wszystkie modele</option>
+        {
+          v('brand') &&
+            (facets.brands[v('brand')] ?? []).map((m) => (
+              <option value={m} selected={v('model') === m}>
+                {m}
+              </option>
+            ))
+        }
+      </select>
+    </div>
+
+    <div class="grid grid-cols-2 gap-3">
+      <div>
+        <label class="label" for="minPrice">Cena od</label>
+        <input class="input" type="number" id="minPrice" name="minPrice" value={v('minPrice')} min="0" step="1000" placeholder={String(facets.priceRange[0])} />
+      </div>
+      <div>
+        <label class="label" for="maxPrice">Cena do</label>
+        <input class="input" type="number" id="maxPrice" name="maxPrice" value={v('maxPrice')} min="0" step="1000" placeholder={String(facets.priceRange[1])} />
+      </div>
+    </div>
+
+    <div class="grid grid-cols-2 gap-3">
+      <div>
+        <label class="label" for="minYear">Rocznik od</label>
+        <input class="input" type="number" id="minYear" name="minYear" value={v('minYear')} min="1950" max="2100" placeholder={String(facets.yearRange[0])} />
+      </div>
+      <div>
+        <label class="label" for="maxYear">Rocznik do</label>
+        <input class="input" type="number" id="maxYear" name="maxYear" value={v('maxYear')} min="1950" max="2100" placeholder={String(facets.yearRange[1])} />
+      </div>
+    </div>
+
+    <div>
+      <label class="label" for="maxMileage">Maks. przebieg (km)</label>
+      <input class="input" type="number" id="maxMileage" name="maxMileage" value={v('maxMileage')} min="0" step="5000" placeholder="np. 100000" />
+    </div>
+
+    <div class="grid grid-cols-2 gap-3">
+      <div>
+        <label class="label" for="fuel">Paliwo</label>
+        <select class="input" id="fuel" name="fuel">
+          <option value="">Dowolne</option>
+          {facets.fuels.map((f) => <option value={f} selected={v('fuel') === f}>{fuelLabel(f)}</option>)}
+        </select>
+      </div>
+      <div>
+        <label class="label" for="bodyType">Nadwozie</label>
+        <select class="input" id="bodyType" name="bodyType">
+          <option value="">Dowolne</option>
+          {facets.bodyTypes.map((b) => <option value={b} selected={v('bodyType') === b}>{b}</option>)}
+        </select>
+      </div>
+    </div>
+
+    <div>
+      <label class="label" for="sort">Sortowanie</label>
+      <select class="input" id="sort" name="sort">
+        <option value="newest" selected={v('sort') === 'newest' || !v('sort')}>Najnowsze</option>
+        <option value="price_asc" selected={v('sort') === 'price_asc'}>Cena: rosnąco</option>
+        <option value="price_desc" selected={v('sort') === 'price_desc'}>Cena: malejąco</option>
+        <option value="year_desc" selected={v('sort') === 'year_desc'}>Rocznik: najnowsze</option>
+        <option value="mileage_asc" selected={v('sort') === 'mileage_asc'}>Przebieg: najniższy</option>
+      </select>
+    </div>
+
+    <button type="submit" class="btn btn-accent w-full">Pokaż wyniki</button>
+  </div>
+</form>
+
+<script define:vars={{ brandModels: facets.brands }}>
+  // Dynamiczne modele zależne od wybranej marki.
+  const form = document.querySelector('[data-search-filters]');
+  if (form) {
+    const brandSel = form.querySelector('[data-brand-select]');
+    const modelSel = form.querySelector('[data-model-select]');
+    brandSel?.addEventListener('change', () => {
+      const models = brandModels[brandSel.value] || [];
+      modelSel.innerHTML = '<option value="">Wszystkie modele</option>';
+      for (const m of models) {
+        const opt = document.createElement('option');
+        opt.value = m;
+        opt.textContent = m;
+        modelSel.appendChild(opt);
+      }
+    });
+  }
+</script>

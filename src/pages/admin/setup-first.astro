@@ -1,0 +1,53 @@
+---
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import { countAdmins } from '../../lib/auth';
+
+// Dostępne tylko, gdy nie istnieje żadne konto administratora.
+if ((await countAdmins()) > 0) {
+  return Astro.redirect('/admin/login');
+}
+
+const error = Astro.url.searchParams.get('error');
+const messages: Record<string, string> = {
+  email: 'Podaj poprawny adres e-mail.',
+  password: 'Hasło musi mieć co najmniej 8 znaków.',
+  confirm: 'Hasła nie są identyczne.',
+};
+---
+
+<AdminLayout title="Pierwsza konfiguracja" bare>
+  <div class="w-full max-w-md card p-8" data-reveal>
+    <span class="badge glass text-[var(--color-mist-200)] mb-4">
+      <span class="w-2 h-2 rounded-full" style="background:var(--accent)"></span>
+      Pierwsze uruchomienie
+    </span>
+    <h1 class="font-[var(--font-display)] text-white text-2xl font-extrabold">Utwórz konto administratora</h1>
+    <p class="text-[var(--color-mist-400)] mt-1 mb-6">To konto będzie zarządzać całą zawartością serwisu.</p>
+
+    {error && messages[error] && (
+      <div class="mb-5 rounded-lg border border-red-500/30 bg-red-500/10 text-red-300 px-4 py-3 text-sm">
+        {messages[error]}
+      </div>
+    )}
+
+    <form method="post" action="/api/auth/setup-first" class="space-y-4">
+      <div>
+        <label class="label" for="name">Imię (opcjonalnie)</label>
+        <input class="input" type="text" id="name" name="name" autocomplete="name" />
+      </div>
+      <div>
+        <label class="label" for="email">E-mail</label>
+        <input class="input" type="email" id="email" name="email" required autocomplete="username" autofocus />
+      </div>
+      <div>
+        <label class="label" for="password">Hasło (min. 8 znaków)</label>
+        <input class="input" type="password" id="password" name="password" required minlength="8" autocomplete="new-password" />
+      </div>
+      <div>
+        <label class="label" for="confirm">Powtórz hasło</label>
+        <input class="input" type="password" id="confirm" name="confirm" required minlength="8" autocomplete="new-password" />
+      </div>
+      <button type="submit" class="btn btn-accent w-full">Utwórz konto i skonfiguruj 2FA</button>
+    </form>
+  </div>
+</AdminLayout>

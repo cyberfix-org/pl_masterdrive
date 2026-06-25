@@ -1,0 +1,40 @@
+services:
+  masterdrive:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: masterdrive
+    restart: unless-stopped
+    ports:
+      - "${APP_PORT:-4321}:4321"
+    environment:
+      # --- Aplikacja ---
+      NODE_ENV: production
+      HOST: 0.0.0.0
+      PORT: 4321
+      PUBLIC_SITE_URL: ${PUBLIC_SITE_URL:-http://localhost:4321}
+      PUBLIC_SITE_NAME: ${PUBLIC_SITE_NAME:-MasterDrive}
+      # --- Baza danych (plik SQLite na wolumenie) ---
+      DATABASE_URL: file:/app/data/masterdrive.db
+      # --- Bezpieczeństwo / sesje (USTAW WŁASNY SEKRET!) ---
+      AUTH_SECRET: ${AUTH_SECRET:?Ustaw AUTH_SECRET w pliku .env}
+      TOTP_ISSUER: ${TOTP_ISSUER:-MasterDrive CMS}
+      # --- Motyw (opcjonalnie) ---
+      PUBLIC_HERO_ANIMATION: ${PUBLIC_HERO_ANIMATION:-speedlines}
+      PUBLIC_SECTION_TRANSITION: ${PUBLIC_SECTION_TRANSITION:-car}
+      PUBLIC_ACCENT_COLOR: ${PUBLIC_ACCENT_COLOR:-#e11d48}
+    volumes:
+      # Trwałe dane bazy
+      - masterdrive_data:/app/data
+      # Trwałe zdjęcia wgrywane do panelu
+      - masterdrive_uploads:/app/dist/client/uploads
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4321/').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+
+volumes:
+  masterdrive_data:
+  masterdrive_uploads:

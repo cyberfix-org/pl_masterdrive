@@ -1,0 +1,17 @@
+node_modules
+dist
+.output
+.netlify
+.vercel
+.astro
+.git
+.gitignore
+data/*.db
+data/*.db-shm
+data/*.db-wal
+*.log
+.env
+.env.local
+.DS_Store
+README.md
+docs

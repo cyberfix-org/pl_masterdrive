@@ -1,0 +1,116 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import CarCard from '../../components/CarCard.astro';
+import SearchFilters from '../../components/SearchFilters.astro';
+import { searchCars, getFacets, type CarFilters } from '../../lib/cars';
+
+const params = Astro.url.searchParams;
+const num = (key: string): number | undefined => {
+  const raw = params.get(key);
+  if (raw === null || raw.trim() === '') return undefined;
+  const n = Number(raw);
+  return Number.isFinite(n) ? n : undefined;
+};
+const str = (key: string): string | undefined => {
+  const raw = params.get(key);
+  return raw && raw.trim() !== '' ? raw.trim() : undefined;
+};
+
+const filters: CarFilters = {
+  q: str('q'),
+  brand: str('brand'),
+  model: str('model'),
+  fuel: str('fuel'),
+  bodyType: str('bodyType'),
+  minPrice: num('minPrice'),
+  maxPrice: num('maxPrice'),
+  minYear: num('minYear'),
+  maxYear: num('maxYear'),
+  maxMileage: num('maxMileage'),
+  sort: (str('sort') as CarFilters['sort']) ?? 'newest',
+  page: num('page') ?? 1,
+  perPage: 12,
+};
+
+const [results, facets] = await Promise.all([searchCars(filters), getFacets()]);
+
+const values: Record<string, string | undefined> = {};
+for (const [k, val] of params.entries()) values[k] = val;
+
+// Budowanie linków paginacji z zachowaniem filtrów.
+function pageUrl(p: number): string {
+  const sp = new URLSearchParams(params);
+  sp.set('page', String(p));
+  return `/cars?${sp.toString()}`;
+}
+---
+
+<BaseLayout title="Samochody" description="Przeglądaj naszą ofertę ekskluzywnych samochodów. Filtruj po marce, modelu, cenie i roczniku.">
+  <section class="pt-12 pb-20">
+    <div class="container-xl">
+      <header class="mb-10" data-reveal>
+        <h1 class="font-[var(--font-display)] text-white text-3xl sm:text-4xl font-extrabold tracking-tight">
+          Nasza oferta
+        </h1>
+        <p class="mt-3 text-[var(--color-mist-400)]">
+          Znaleziono <span class="text-white font-semibold">{results.total}</span>
+          {results.total === 1 ? 'pojazd' : results.total < 5 ? 'pojazdy' : 'pojazdów'}.
+        </p>
+      </header>
+
+      <div class="grid lg:grid-cols-[320px_1fr] gap-8 items-start">
+        <aside>
+          <SearchFilters facets={facets} values={values} />
+        </aside>
+
+        <div>
+          {
+            results.items.length ? (
+              <div class="grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
+                {results.items.map((car, i) => (
+                  <CarCard car={car} delay={i * 50} />
+                ))}
+              </div>
+            ) : (
+              <div class="card p-12 text-center text-[var(--color-mist-400)]">
+                <p class="text-lg text-white">Brak wyników</p>
+                <p class="mt-2">Spróbuj zmienić kryteria wyszukiwania.</p>
+                <a href="/cars" class="btn btn-ghost mt-6 inline-flex">Wyczyść filtry</a>
+              </div>
+            )
+          }
+
+          {
+            results.pages > 1 && (
+              <nav class="mt-12 flex items-center justify-center gap-2" aria-label="Paginacja">
+                {results.page > 1 && (
+                  <a href={pageUrl(results.page - 1)} class="btn btn-ghost !px-4 !py-2">
+                    ←
+                  </a>
+                )}
+                {Array.from({ length: results.pages }).map((_, idx) => {
+                  const p = idx + 1;
+                  const active = p === results.page;
+                  return (
+                    <a
+                      href={pageUrl(p)}
+                      class:list={['btn !px-4 !py-2', active ? 'btn-accent' : 'btn-ghost']}
+                      aria-current={active ? 'page' : undefined}
+                    >
+                      {p}
+                    </a>
+                  );
+                })}
+                {results.page < results.pages && (
+                  <a href={pageUrl(results.page + 1)} class="btn btn-ghost !px-4 !py-2">
+                    →
+                  </a>
+                )}
+              </nav>
+            )
+          }
+        </div>
+      </div>
+    </div>
+  </section>
+</BaseLayout>

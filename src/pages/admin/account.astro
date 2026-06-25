@@ -1,0 +1,112 @@
+---
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import { getAdminById, generateTotpSecret, totpQrDataUrl } from '../../lib/auth';
+
+const admin = await getAdminById(Astro.locals.admin!.id);
+if (!admin) return Astro.redirect('/admin/login');
+
+const params = Astro.url.searchParams;
+const reconfig = params.get('reconfig') === '1';
+const msg = params.get('msg');
+const err = params.get('error');
+
+// Wygeneruj nowy sekret tylko, gdy użytkownik chce (prze)konfigurować 2FA.
+let secret: string | null = null;
+let qr: string | null = null;
+if (reconfig) {
+  secret = generateTotpSecret();
+  qr = await totpQrDataUrl(admin.email, secret);
+}
+
+const messages: Record<string, string> = {
+  password: 'Hasło zostało zmienione.',
+  totp: 'Uwierzytelnianie dwuetapowe zostało zaktualizowane.',
+};
+const errors: Record<string, string> = {
+  password: 'Aktualne hasło jest nieprawidłowe.',
+  match: 'Nowe hasła nie są identyczne.',
+  short: 'Nowe hasło musi mieć min. 8 znaków.',
+  code: 'Kod 2FA jest nieprawidłowy.',
+};
+---
+
+<AdminLayout title="Konto" active="account">
+  <h1 class="font-[var(--font-display)] text-white text-2xl font-extrabold mb-8">Konto i bezpieczeństwo</h1>
+
+  {msg && messages[msg] && <div class="mb-6 rounded-lg border border-emerald-500/30 bg-emerald-500/10 text-emerald-300 px-4 py-3 text-sm">{messages[msg]}</div>}
+  {err && errors[err] && <div class="mb-6 rounded-lg border border-red-500/30 bg-red-500/10 text-red-300 px-4 py-3 text-sm">{errors[err]}</div>}
+
+  <div class="grid lg:grid-cols-2 gap-6">
+    <!-- Dane konta -->
+    <div class="card p-6">
+      <h2 class="text-white font-semibold text-lg mb-4">Dane konta</h2>
+      <dl class="space-y-3 text-sm">
+        <div class="flex justify-between"><dt class="text-[var(--color-mist-400)]">E-mail</dt><dd class="text-white">{admin.email}</dd></div>
+        <div class="flex justify-between"><dt class="text-[var(--color-mist-400)]">Imię</dt><dd class="text-white">{admin.name ?? '—'}</dd></div>
+        <div class="flex justify-between items-center">
+          <dt class="text-[var(--color-mist-400)]">2FA</dt>
+          <dd>
+            {admin.totpEnabled
+              ? <span class="badge bg-emerald-500/15 text-emerald-300">aktywne</span>
+              : <span class="badge bg-amber-500/15 text-amber-300">nieaktywne</span>}
+          </dd>
+        </div>
+      </dl>
+    </div>
+
+    <!-- Zmiana hasła -->
+    <div class="card p-6">
+      <h2 class="text-white font-semibold text-lg mb-4">Zmiana hasła</h2>
+      <form method="post" action="/api/admin/account/password" class="space-y-4">
+        <div>
+          <label class="label" for="current">Aktualne hasło</label>
+          <input class="input" type="password" id="current" name="current" required autocomplete="current-password" />
+        </div>
+        <div>
+          <label class="label" for="password">Nowe hasło</label>
+          <input class="input" type="password" id="password" name="password" required minlength="8" autocomplete="new-password" />
+        </div>
+        <div>
+          <label class="label" for="confirm">Powtórz nowe hasło</label>
+          <input class="input" type="password" id="confirm" name="confirm" required minlength="8" autocomplete="new-password" />
+        </div>
+        <button type="submit" class="btn btn-accent">Zmień hasło</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- 2FA -->
+  <div class="card p-6 mt-6">
+    <div class="flex items-center justify-between flex-wrap gap-4 mb-4">
+      <h2 class="text-white font-semibold text-lg">Uwierzytelnianie dwuetapowe (Google Authenticator)</h2>
+      {!reconfig && <a href="/admin/account?reconfig=1" class="btn btn-ghost !py-2 !px-4 text-sm">{admin.totpEnabled ? 'Skonfiguruj ponownie' : 'Skonfiguruj 2FA'}</a>}
+    </div>
+
+    {!reconfig ? (
+      <p class="text-[var(--color-mist-400)] text-sm">
+        {admin.totpEnabled
+          ? 'Twoje konto jest chronione kodami jednorazowymi. Aby zmienić urządzenie, skonfiguruj 2FA ponownie.'
+          : 'Włącz 2FA, aby zabezpieczyć logowanie do panelu.'}
+      </p>
+    ) : (
+      <div class="grid sm:grid-cols-[auto_1fr] gap-6 items-start">
+        <div class="bg-white p-3 rounded-xl inline-block">
+          <img src={qr!} alt="Kod QR 2FA" width="170" height="170" />
+        </div>
+        <form method="post" action="/api/admin/account/enable-2fa" class="space-y-3 max-w-xs">
+          <p class="text-sm text-[var(--color-mist-300)]">Zeskanuj kod w aplikacji i wpisz wygenerowany 6-cyfrowy kod.</p>
+          <details>
+            <summary class="text-xs text-[var(--color-mist-400)] cursor-pointer hover:text-white">Klucz ręczny</summary>
+            <code class="mt-2 block bg-[var(--color-ink-900)] border border-white/10 rounded px-3 py-2 text-[var(--accent)] text-xs break-all select-all">{secret}</code>
+          </details>
+          <input type="hidden" name="secret" value={secret} />
+          <input class="input text-center text-xl tracking-[0.4em] font-[var(--font-display)]" type="text" name="code" inputmode="numeric" pattern="[0-9]*" maxlength="6" placeholder="000000" required autocomplete="one-time-code" />
+          <div class="flex gap-2">
+            <button type="submit" class="btn btn-accent flex-1">Zapisz</button>
+            <a href="/admin/account" class="btn btn-ghost">Anuluj</a>
+          </div>
+        </form>
+      </div>
+    )}
+  </div>
+</AdminLayout>

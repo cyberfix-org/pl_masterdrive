@@ -1,0 +1,44 @@
+---
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import { countAdmins } from '../../lib/auth';
+
+// Jeśli nie ma jeszcze żadnego konta -> bootstrap pierwszego administratora.
+if ((await countAdmins()) === 0) {
+  return Astro.redirect('/admin/setup-first');
+}
+
+const params = Astro.url.searchParams;
+const hasError = params.get('error') === '1';
+const email = params.get('email') ?? '';
+const next = params.get('next') ?? '/admin';
+---
+
+<AdminLayout title="Logowanie" bare>
+  <div class="w-full max-w-md card p-8" data-reveal>
+    <h1 class="font-[var(--font-display)] text-white text-2xl font-extrabold">Panel CMS</h1>
+    <p class="text-[var(--color-mist-400)] mt-1 mb-6">Zaloguj się, aby zarządzać ofertą.</p>
+
+    {hasError && (
+      <div class="mb-5 rounded-lg border border-red-500/30 bg-red-500/10 text-red-300 px-4 py-3 text-sm">
+        Nieprawidłowy e-mail lub hasło.
+      </div>
+    )}
+
+    <form method="post" action="/api/auth/login" class="space-y-4">
+      <input type="hidden" name="next" value={next} />
+      <div>
+        <label class="label" for="email">E-mail</label>
+        <input class="input" type="email" id="email" name="email" value={email} required autocomplete="username" autofocus />
+      </div>
+      <div>
+        <label class="label" for="password">Hasło</label>
+        <input class="input" type="password" id="password" name="password" required autocomplete="current-password" />
+      </div>
+      <button type="submit" class="btn btn-accent w-full">Dalej →</button>
+    </form>
+
+    <p class="mt-6 text-xs text-[var(--color-mist-500)] text-center">
+      Dostęp zabezpieczony dwuetapowo (hasło + Google Authenticator).
+    </p>
+  </div>
+</AdminLayout>

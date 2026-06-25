@@ -1,0 +1,98 @@
+---
+import AdminLayout from '../../layouts/AdminLayout.astro';
+
+// Odczytaj wynik ostatniego importu (cookie ustawiane przez /api/admin/import).
+const raw = Astro.cookies.get('md_import_result')?.value;
+Astro.cookies.delete('md_import_result', { path: '/admin' });
+let result: any = null;
+if (raw) {
+  try {
+    result = JSON.parse(raw);
+  } catch {
+    result = null;
+  }
+}
+
+const exampleHeader = 'marka,model,rok,cena,przebieg,paliwo,skrzynia,nadwozie,moc,silnik,kolor,naped,vin,opis,zdjecia,wyposazenie,wyrozniony,opublikowany';
+const exampleRow = 'Porsche,911 Carrera,2022,650000,12000,benzyna,automatyczna,coupe,450,3.0 Boxer,Czerwony,RWD,WP0ZZZ...,Stan idealny,https://...jpg|https://...jpg,Pakiet Sport Chrono|Dach panoramiczny,1,1';
+---
+
+<AdminLayout title="Import CSV" active="import">
+  <div class="mb-8">
+    <h1 class="font-[var(--font-display)] text-white text-2xl font-extrabold">Import z CSV / Excel</h1>
+    <p class="text-[var(--color-mist-400)] mt-1 max-w-2xl">
+      Wgraj plik CSV (np. wyeksportowany z Excela: <em>Plik → Zapisz jako → CSV UTF-8</em>) lub wklej dane.
+      Kolumny rozpoznawane są automatycznie po nazwach polskich i angielskich.
+    </p>
+  </div>
+
+  {result && (
+    <div class="mb-8">
+      {result.error ? (
+        <div class="rounded-lg border border-red-500/30 bg-red-500/10 text-red-300 px-4 py-3">{result.error}</div>
+      ) : (
+        <div class="card p-6">
+          <h2 class="text-white font-semibold text-lg mb-4">Wynik importu</h2>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+            <div><div class="text-2xl font-extrabold text-emerald-400">{result.created}</div><div class="text-sm text-[var(--color-mist-400)]">Dodano</div></div>
+            <div><div class="text-2xl font-extrabold text-sky-400">{result.updated}</div><div class="text-sm text-[var(--color-mist-400)]">Zaktualizowano</div></div>
+            <div><div class="text-2xl font-extrabold text-amber-400">{result.skipped}</div><div class="text-sm text-[var(--color-mist-400)]">Pominięto</div></div>
+            <div><div class="text-2xl font-extrabold text-white">{result.total}</div><div class="text-sm text-[var(--color-mist-400)]">Wierszy łącznie</div></div>
+          </div>
+          {result.errors?.length > 0 && (
+            <details class="mt-5">
+              <summary class="text-sm text-amber-300 cursor-pointer">Pokaż błędy ({result.errors.length})</summary>
+              <ul class="mt-3 space-y-1 text-sm text-[var(--color-mist-400)] max-h-48 overflow-auto">
+                {result.errors.map((e: any) => <li>Wiersz {e.row}: {e.message}</li>)}
+              </ul>
+            </details>
+          )}
+          <a href="/admin/cars" class="btn btn-accent mt-6 inline-flex">Przejdź do listy aut →</a>
+        </div>
+      )}
+    </div>
+  )}
+
+  <form method="post" action="/api/admin/import" enctype="multipart/form-data" class="card p-6 space-y-5">
+    <div>
+      <label class="label" for="file">Plik CSV</label>
+      <input class="input" type="file" id="file" name="file" accept=".csv,text/csv" />
+    </div>
+
+    <div class="relative text-center">
+      <span class="text-xs text-[var(--color-mist-500)] bg-[var(--color-ink-800)] px-3">lub wklej dane poniżej</span>
+    </div>
+
+    <div>
+      <label class="label" for="content">Dane CSV</label>
+      <textarea class="input min-h-40 font-mono text-xs" id="content" name="content" placeholder={exampleHeader}></textarea>
+    </div>
+
+    <div class="flex flex-wrap gap-6">
+      <label class="flex items-center gap-2.5 cursor-pointer">
+        <input type="checkbox" name="publish" value="1" checked class="w-4 h-4 accent-[var(--accent)]" />
+        <span class="text-[var(--color-mist-200)] text-sm">Publikuj importowane auta</span>
+      </label>
+      <label class="flex items-center gap-2.5 cursor-pointer">
+        <input type="checkbox" name="updateByVin" value="1" class="w-4 h-4 accent-[var(--accent)]" />
+        <span class="text-[var(--color-mist-200)] text-sm">Aktualizuj istniejące po numerze VIN</span>
+      </label>
+    </div>
+
+    <button type="submit" class="btn btn-accent">Importuj</button>
+  </form>
+
+  <div class="card p-6 mt-6">
+    <h2 class="text-white font-semibold mb-3">Format pliku</h2>
+    <p class="text-[var(--color-mist-400)] text-sm mb-4">
+      Wymagane kolumny: <code class="text-[var(--accent)]">marka</code>, <code class="text-[var(--accent)]">model</code>,
+      <code class="text-[var(--accent)]">rok</code>, <code class="text-[var(--accent)]">cena</code>.
+      Zdjęcia i wyposażenie rozdzielaj znakiem <code class="text-[var(--accent)]">|</code>.
+    </p>
+    <div class="overflow-x-auto rounded-lg border border-white/10 bg-[var(--color-ink-900)]">
+      <pre class="p-4 text-xs text-[var(--color-mist-300)] whitespace-pre">{exampleHeader}
+{exampleRow}</pre>
+    </div>
+    <a href="/sample-cars.csv" download class="btn btn-ghost mt-4 inline-flex !py-2 !px-4 text-sm">↓ Pobierz przykładowy plik CSV</a>
+  </div>
+</AdminLayout>

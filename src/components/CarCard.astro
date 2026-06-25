@@ -1,0 +1,59 @@
+---
+import type { CarView } from '../lib/cars';
+import { formatPrice, formatMileage, formatPower, fuelLabel } from '../lib/format';
+
+interface Props {
+  car: CarView;
+  delay?: number;
+}
+const { car, delay = 0 } = Astro.props;
+const cover = car.images[0] || '/placeholder-car.svg';
+---
+
+<article class="car-card card group overflow-hidden" data-reveal style={`--reveal-delay:${delay}ms`}>
+  <a href={`/cars/${car.slug}`} class="block">
+    <div class="relative aspect-[16/10] overflow-hidden bg-[var(--color-ink-900)]">
+      <img
+        src={cover}
+        alt={`${car.brand} ${car.model}`}
+        loading="lazy"
+        class="w-full h-full object-cover transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-105"
+        onerror="this.src='/placeholder-car.svg'"
+      />
+      <div class="absolute top-3 left-3 flex gap-2">
+        {car.featured && <span class="badge" style="background:var(--accent);color:white">Wyróżnione</span>}
+        {car.sold && <span class="badge bg-black/70 text-white">Sprzedane</span>}
+      </div>
+      <div class="absolute inset-0 bg-gradient-to-t from-[var(--color-ink-950)]/80 via-transparent to-transparent"></div>
+      <div class="absolute bottom-3 right-3 glass rounded-lg px-3 py-1.5 text-white font-[var(--font-display)] font-bold">
+        {formatPrice(car.price, car.currency)}
+      </div>
+    </div>
+
+    <div class="p-5">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <h3 class="text-white font-semibold text-lg leading-tight group-hover:text-[var(--accent)] transition-colors">
+            {car.brand} {car.model}
+          </h3>
+          <p class="text-sm text-[var(--color-mist-400)] mt-0.5">{car.year}{car.engine ? ` · ${car.engine}` : ''}</p>
+        </div>
+      </div>
+
+      <div class="mt-4 grid grid-cols-3 gap-2 text-center text-xs text-[var(--color-mist-300)]">
+        <div class="rounded-lg bg-white/[0.03] border border-white/5 py-2">
+          <div class="text-[var(--color-mist-500)]">Przebieg</div>
+          <div class="text-white font-medium mt-0.5">{formatMileage(car.mileage)}</div>
+        </div>
+        <div class="rounded-lg bg-white/[0.03] border border-white/5 py-2">
+          <div class="text-[var(--color-mist-500)]">Moc</div>
+          <div class="text-white font-medium mt-0.5">{formatPower(car.power)}</div>
+        </div>
+        <div class="rounded-lg bg-white/[0.03] border border-white/5 py-2">
+          <div class="text-[var(--color-mist-500)]">Paliwo</div>
+          <div class="text-white font-medium mt-0.5">{fuelLabel(car.fuel)}</div>
+        </div>
+      </div>
+    </div>
+  </a>
+</article>
