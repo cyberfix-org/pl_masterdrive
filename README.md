@@ -117,8 +117,16 @@ docs/                  # Pełna dokumentacja
 
 ---
 
+## 🕹️ Cockpit `/dashboard`
+
+Dodatkowo projekt zawiera interaktywny **„digital cockpit"** w stylu klubu
+motoryzacyjnego (wzorowany na 363sudbury.com) – pełnoekranowy układ bento bez przewijania,
+z płynnym przejściem stanów **Landing → Dashboard** (React + Framer Motion).
+Szczegóły: [`docs/DASHBOARD.md`](docs/DASHBOARD.md). Trasa: **`/dashboard`**.
+
 ## 📚 Dokumentacja
 
+- [`docs/DASHBOARD.md`](docs/DASHBOARD.md) – interaktywny cockpit `/dashboard` (Framer Motion).
 - [`docs/CONFIGURATION.md`](docs/CONFIGURATION.md) – konfiguracja, motyw, zmienne animacji.
 - [`docs/CMS.md`](docs/CMS.md) – obsługa panelu, konta, 2FA, zarządzanie autami.
 - [`docs/CSV_IMPORT.md`](docs/CSV_IMPORT.md) – format pliku CSV i import z Excela.

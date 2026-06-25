@@ -2,6 +2,7 @@
 import { defineConfig } from 'astro/config';
 import node from '@astrojs/node';
 import netlify from '@astrojs/netlify';
+import react from '@astrojs/react';
 import tailwindcss from '@tailwindcss/vite';
 
 /**
@@ -22,6 +23,7 @@ export default defineConfig({
   site,
   output: 'server',
   adapter,
+  integrations: [react()],
   vite: {
     plugins: [tailwindcss()],
   },
