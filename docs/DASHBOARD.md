@@ -1,47 +1,72 @@
-# Cockpit „363 Car & Social Club” (`/dashboard`)
+# Cockpit MasterDrive (strona główna `/`)
 
-Interaktywny, jednoekranowy **„digital cockpit”** w stylu luksusowego klubu motoryzacyjnego –
-wzorowany na [363sudbury.com/dashboard](https://363sudbury.com/dashboard/).
+Interaktywny, jednoekranowy **„digital cockpit”** w stylu luksusowego klubu motoryzacyjnego
+(inspiracja: 363sudbury.com). Jest to **strona główna** serwisu (`/`). Adres `/dashboard`
+przekierowuje (301) na `/`.
 
-> Trasa: **`/dashboard`** · Stack: React (island) + **Framer Motion** w projekcie Astro.
+> Stack: React (island `client:load`) + **Framer Motion** w projekcie Astro.
 
 ## Idea
 
-- **Brak klasycznego przewijania** – `overflow: hidden` na `body`. Cała nawigacja odbywa
-  się przez przejścia stanów (skala, opacity, blur, stagger kafelków).
+- **Brak klasycznego przewijania** – `overflow: hidden` na `body`. Nawigacja odbywa się
+  przez przejścia stanów (skala, opacity, blur, kaskada kafelków).
 - **Dwa stany** zarządzane jednym booleanem `isExplored`:
-  1. **Landing** – ciemny, kinowy ekran: lokalizacja + pogoda, nazwa marki, nagłówek
-     *„Where passion takes the wheel”*, podtekst oraz przyciski **Member Login** i **Explore**.
-  2. **Dashboard (bento)** – po kliknięciu **Explore** płynnie pojawia się siatka kafelków:
-     - **What is 363?** (duży kafel + logo/przycisk powrotu),
-     - **Social Amenities**, **Vehicle Amenities**,
-     - pasek **social + pogoda** (Instagram, Facebook, „Light rain · 16°C”),
-     - **Car of the Month** (296 GTB / Mustang Shelby),
-     - akcje: **Become a Member**, **Upcoming Events**, **Rent the Space**.
+  1. **Landing** – ciemny ekran z **animowanym tłem wideo**, lokalizacją + pogodą, nazwą
+     marki, nagłówkiem *„Where passion takes the wheel”*, podtekstem oraz przyciskami
+     **Member Login** (→ `/admin/login`) i **Explore**.
+  2. **Dashboard (bento)** – po kliknięciu **Explore** pojawia się siatka kafelków, każdy
+     z linkiem do podstrony:
+
+     | Kafel | Prowadzi do |
+     | --- | --- |
+     | **Samochody na sprzedaż** (duży) | `/cars` |
+     | **Sprzedane** | `/cars?status=sold` |
+     | **O Nas** | `/about` |
+     | **Auto miesiąca** | wyróżnione auto z bazy → `/cars/<slug>` |
+     | **Kontakt** | `/about#kontakt` |
+     | **Nasze usługi** | `/about#uslugi` |
+     | **FAQ** | `/about#faq` |
+     | Instagram / Facebook | linki social |
+
+     Logo **MD** (lewy górny kafel) oraz przycisk **← Wróć** (mobile) wracają do ekranu startowego.
+
+## Tło wideo
+
+Sekcja startowa odtwarza zapętlone wideo: `public/hero-bg.webm` (`autoplay`, `muted`,
+`loop`, `playsInline`) z gradientowym fallbackiem i `poster` na wypadek braku obsługi WebM.
+Wideo jest wyłączane przy `prefers-reduced-motion`.
+
+**Podmiana na własne wideo:** podmień plik [`public/hero-bg.webm`](../public/hero-bg.webm)
+(opcjonalnie dodaj `hero-bg.mp4` jako drugie `<source>` w `Cockpit.tsx` dla starszego Safari).
+Ścieżka i poster konfigurowane są w [`data.ts`](../src/components/dashboard/data.ts) (`heroVideo`).
+
+Dołączone wideo to lekki (~170 KB) generowany loop. Można je odtworzyć skryptem:
+
+```bash
+node scripts/gen-hero-video.mjs | ffmpeg -f image2pipe -c:v mjpeg -r 24 -i - \
+  -vf format=yuv420p -c:v libvpx -b:v 1300k -an public/hero-bg.webm
+# (lub: node scripts/gen-hero-video.mjs > frames.mjpeg, a potem ffmpeg -i frames.mjpeg ...)
+```
 
 ## Animacja przejścia
 
-Realizowana przez `AnimatePresence` (Framer Motion) z miękkimi krzywymi (power3-style
-cubic-bezier `[0.22, 1, 0.36, 1]` oraz `[0.83, 0, 0.17, 1]`):
+`AnimatePresence` (Framer Motion) z miękkimi krzywymi power3-style
+(`cubic-bezier(0.22, 1, 0.36, 1)` oraz `(0.83, 0, 0.17, 1)`):
 
-- **Landing → Dashboard:** nagłówek rozmywa się (`blur`) i odjeżdża w dół, cały ekran
-  delikatnie się skaluje i wygasza; jednocześnie kafelki dashboardu wjeżdżają
-  **kaskadowo** (`staggerChildren`) z dołu, z lekkim skalowaniem i odostrzeniem.
-- **Powrót:** kliknięcie logo **363** (lewy górny kafel) lub przycisku **← Back** (mobile)
-  odwraca przejście do ekranu startowego.
+- **Landing → Dashboard:** nagłówek rozmywa się (`blur`) i odjeżdża w dół, ekran skaluje się
+  i wygasza; jednocześnie kafelki wjeżdżają **kaskadowo** (`staggerChildren`) z dołu.
+- **Powrót:** kliknięcie logo **MD** lub przycisku **← Wróć** odwraca przejście.
 
 ## Personalizacja
 
-Cała treść i obrazy są w [`src/components/dashboard/data.ts`](../src/components/dashboard/data.ts):
-nazwa marki, lokalizacja/pogoda, nagłówek hero, Car of the Month, kafle amenities, akcje
-oraz linki social. Każdy kafel ma **gradientowy fallback**, więc wygląda dobrze nawet bez
-wczytanego zdjęcia (obrazy to zewnętrzne URL-e – podmień na własne lub na pliki z `public/`).
+- Treść, obrazy i **linki kafelków**: [`src/components/dashboard/data.ts`](../src/components/dashboard/data.ts).
+- „Auto miesiąca” pobierane jest dynamicznie z bazy (wyróżnione auto) w [`src/pages/index.astro`](../src/pages/index.astro).
+- Kolor akcentu: stała `ACCENT` w [`Cockpit.tsx`](../src/components/dashboard/Cockpit.tsx)
+  (spójny z motywem reszty serwisu — `PUBLIC_ACCENT_COLOR`, domyślnie lime `#d4ff3a`).
+- Member Login → panel CMS (`/admin/login`).
 
-- Kolor akcentu: stała `ACCENT` w [`Cockpit.tsx`](../src/components/dashboard/Cockpit.tsx).
-- Ikony: lekkie, własne SVG w [`icons.tsx`](../src/components/dashboard/icons.tsx) (bez zależności).
-- **Member Login** prowadzi do panelu CMS (`/admin/login`).
+## Spójność z resztą serwisu
 
-## Dostępność / wydajność
-
-- Respektuje `prefers-reduced-motion` (wyłącza blur/scale przy przejściach).
-- Komponent ładowany jako wyspa `client:load`; reszta serwisu pozostaje statyczna/SSR.
+Podstrony `/cars`, `/cars?status=sold`, `/about` używają tego samego ciemnego motywu i
+akcentu (lime). Nawigacja zawiera link **← Cockpit** powrotu do strony głównej oraz
+przełącznik **Na sprzedaż / Sprzedane**.

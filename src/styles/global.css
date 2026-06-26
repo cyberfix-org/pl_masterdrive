@@ -41,7 +41,7 @@ body {
 
 ::selection {
   background: var(--accent);
-  color: white;
+  color: #0a0a0b;
 }
 
 /* Cienki, elegancki scrollbar */
@@ -90,7 +90,7 @@ body {
   }
   .btn-accent {
     background: var(--accent);
-    color: white;
+    color: #0a0a0b;
     box-shadow: 0 10px 30px -12px var(--accent);
   }
   .btn-accent:hover {

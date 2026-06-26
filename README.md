@@ -14,10 +14,11 @@ Zbudowana w **Astro** (SSR) z bazą danych **libSQL/SQLite**. Gotowa do wdrożen
 
 ## ✨ Najważniejsze funkcje
 
+- **Strona główna = interaktywny cockpit** (React + Framer Motion): pełnoekranowy układ bento
+  bez przewijania, z **animowanym tłem wideo** i przejściem Landing → Dashboard. Kafle prowadzą
+  do podstron (Na sprzedaż, Sprzedane, O Nas, Kontakt, Usługi, FAQ). Szczegóły: [`docs/DASHBOARD.md`](docs/DASHBOARD.md).
 - **Przejrzysty, nowoczesny layout** w ciemnym, „premium” motywie z płynnymi przejściami.
-- **Konfigurowalna animacja Hero** (zmienna `PUBLIC_HERO_ANIMATION`): `speedlines`, `road`, `particles`, `wheel`.
-- **Animowane przejścia między sekcjami** (zmienna `PUBLIC_SECTION_TRANSITION`): przejeżdżający samochodzik (`car`), szachownica/checker flag (`checker`), falująca flaga mety (`flag`) lub `none`.
-- **Zmienny kolor akcentu** (`PUBLIC_ACCENT_COLOR`) – cała kolorystyka jednym ustawieniem.
+- **Zmienny kolor akcentu** (`PUBLIC_ACCENT_COLOR`, domyślnie lime `#d4ff3a`) – cała kolorystyka jednym ustawieniem.
 - **CMS z logowaniem 2FA** – hasło + jednorazowy kod TOTP (Google Authenticator / Authy / 1Password).
 - **Zarządzanie ofertą** – dodawanie, edycja, usuwanie aut, statusy (opublikowane / wyróżnione / sprzedane).
 - **Import z Excela/CSV** – jednym kliknięciem, z automatycznym rozpoznawaniem kolumn (PL/EN).
@@ -117,12 +118,12 @@ docs/                  # Pełna dokumentacja
 
 ---
 
-## 🕹️ Cockpit `/dashboard`
+## 🕹️ Cockpit (strona główna `/`)
 
-Dodatkowo projekt zawiera interaktywny **„digital cockpit"** w stylu klubu
-motoryzacyjnego (wzorowany na 363sudbury.com) – pełnoekranowy układ bento bez przewijania,
-z płynnym przejściem stanów **Landing → Dashboard** (React + Framer Motion).
-Szczegóły: [`docs/DASHBOARD.md`](docs/DASHBOARD.md). Trasa: **`/dashboard`**.
+Stroną główną jest interaktywny **„digital cockpit"** w stylu klubu motoryzacyjnego
+(inspiracja: 363sudbury.com) – pełnoekranowy układ bento bez przewijania, z animowanym tłem
+wideo i płynnym przejściem **Landing → Dashboard** (React + Framer Motion). Kafle prowadzą do
+podstron serwisu. Adres `/dashboard` przekierowuje na `/`. Szczegóły: [`docs/DASHBOARD.md`](docs/DASHBOARD.md).
 
 ## 📚 Dokumentacja
 

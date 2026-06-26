@@ -21,6 +21,7 @@ export interface CarFilters {
   maxYear?: number;
   maxMileage?: number;
   featured?: boolean;
+  sold?: boolean;
   sort?: 'newest' | 'price_asc' | 'price_desc' | 'year_desc' | 'mileage_asc';
   page?: number;
   perPage?: number;
@@ -100,6 +101,7 @@ export async function searchCars(filters: CarFilters = {}): Promise<{ items: Car
   if (typeof filters.maxYear === 'number') conditions.push(lte(cars.year, filters.maxYear));
   if (typeof filters.maxMileage === 'number') conditions.push(lte(cars.mileage, filters.maxMileage));
   if (filters.featured) conditions.push(eq(cars.featured, true));
+  if (typeof filters.sold === 'boolean') conditions.push(eq(cars.sold, filters.sold));
 
   const where = conditions.length ? and(...conditions) : undefined;
 

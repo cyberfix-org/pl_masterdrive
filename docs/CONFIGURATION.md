@@ -16,58 +16,28 @@ zmienną i zrestartować kontener / re-deploy).
 | `DATABASE_AUTH_TOKEN` | – | Token Turso (tylko dla bazy zdalnej). |
 | `AUTH_SECRET` | – | **Wymagany.** Sekret do podpisu sesji (min. 16 znaków). |
 | `TOTP_ISSUER` | `MasterDrive CMS` | Nazwa w aplikacji Google Authenticator. |
-| `PUBLIC_HERO_ANIMATION` | `speedlines` | Animacja sekcji Hero (patrz niżej). |
-| `PUBLIC_SECTION_TRANSITION` | `car` | Animacja przejścia między sekcjami. |
-| `PUBLIC_ACCENT_COLOR` | `#e11d48` | Kolor akcentu (HEX). |
+| `PUBLIC_ACCENT_COLOR` | `#d4ff3a` | Kolor akcentu (HEX). |
 | `DEPLOY_TARGET` | `node` | Adapter wdrożenia: `node` lub `netlify`. |
 | `ADMIN_EMAIL` / `ADMIN_PASSWORD` | – | Dane konta dla `npm run admin:create`. |
 
-## 🎬 Animacja sekcji Hero (`PUBLIC_HERO_ANIMATION`)
+## 🕹️ Strona główna – cockpit
 
-Zmień jednym ustawieniem charakter animacji tła w sekcji powitalnej:
-
-| Wartość | Efekt |
-| --- | --- |
-| `speedlines` | Pędzące smugi światła – efekt prędkości (domyślnie). |
-| `road` | Nieskończona, przewijająca się droga z pasami w perspektywie 3D. |
-| `particles` | Unoszące się cząsteczki / pył świetlny. |
-| `wheel` | Obracająca się felga / koło samochodowe (SVG). |
-
-```bash
-PUBLIC_HERO_ANIMATION=wheel
-```
-
-> Implementacja: [`src/components/HeroAnimation.astro`](../src/components/HeroAnimation.astro).
-> Aby dodać własny wariant, dopisz blok w tym komponencie oraz typ w `src/config/site.ts`.
-
-## 🏁 Przejścia między sekcjami (`PUBLIC_SECTION_TRANSITION`)
-
-Animowany separator wyświetlany między sekcjami, uruchamiany przy przewijaniu:
-
-| Wartość | Efekt |
-| --- | --- |
-| `car` | Przejeżdżający samochodzik zostawiający „spaliny” (domyślnie). |
-| `checker` | Przewijająca się szachownica (checker flag). |
-| `flag` | Falująca flaga mety. |
-| `none` | Subtelna cienka linia (bez animacji). |
-
-```bash
-PUBLIC_SECTION_TRANSITION=checker
-```
-
-> Implementacja: [`src/components/SectionTransition.astro`](../src/components/SectionTransition.astro).
-> Komponent przyjmuje też prop `flip`, który odwraca kierunek jazdy samochodzika.
+Stroną główną (`/`) jest interaktywny **cockpit** (React + Framer Motion) z animowanym
+**tłem wideo** i przejściem Landing → Dashboard. Konfiguracja treści, linków kafelków oraz
+pliku wideo: patrz [`docs/DASHBOARD.md`](DASHBOARD.md) i
+[`src/components/dashboard/data.ts`](../src/components/dashboard/data.ts).
 
 ## 🎨 Kolor akcentu (`PUBLIC_ACCENT_COLOR`)
 
-Pojedyncza zmienna steruje kolorem przycisków, akcentów, podświetleń i animacji:
+Pojedyncza zmienna steruje kolorem przycisków, akcentów i podświetleń w całym serwisie:
 
 ```bash
 PUBLIC_ACCENT_COLOR=#22c55e   # np. zielony
 ```
 
 Kolor jest wstrzykiwany do `<html style="--accent: ...">` i używany w stylach
-przez `var(--accent)`.
+przez `var(--accent)`. Domyślny akcent MasterDrive to lime `#d4ff3a` (spójny z cockpitem).
+Akcent cockpitu definiuje stała `ACCENT` w `src/components/dashboard/Cockpit.tsx`.
 
 ## 📝 Treści i dane firmy
 

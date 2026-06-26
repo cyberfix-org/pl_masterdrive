@@ -19,9 +19,11 @@ const v = (k: string) => values[k] ?? '';
 ---
 
 <form method="get" action={action} class="card p-5 sticky top-20" data-search-filters>
+  {/* zachowaj kontekst widoku (np. ?status=sold) przy filtrowaniu */}
+  {values.status && <input type="hidden" name="status" value={values.status} />}
   <div class="flex items-center justify-between mb-4">
     <h2 class="text-white font-semibold">Wyszukiwarka</h2>
-    <a href={action} class="text-xs text-[var(--color-mist-400)] hover:text-white">Wyczyść</a>
+    <a href={values.status ? `${action}?status=${values.status}` : action} class="text-xs text-[var(--color-mist-400)] hover:text-white">Wyczyść</a>
   </div>
 
   <div class="space-y-4">
