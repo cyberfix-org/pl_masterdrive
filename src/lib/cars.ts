@@ -144,6 +144,11 @@ export async function getCarBySlug(slug: string): Promise<CarView | null> {
   return rows.length ? toView(rows[0]) : null;
 }
 
+export async function getCarByVin(vin: string): Promise<CarView | null> {
+  const rows = await db.select().from(cars).where(eq(cars.vin, vin)).limit(1);
+  return rows[0] ? toView(rows[0]) : null;
+}
+
 export async function getCarById(id: string): Promise<CarView | null> {
   const rows = await db.select().from(cars).where(eq(cars.id, id)).limit(1);
   return rows.length ? toView(rows[0]) : null;

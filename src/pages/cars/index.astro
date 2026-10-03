@@ -72,7 +72,7 @@ const pageLead = isSold
           {pageTitle}
         </h1>
         <p class="mt-3 text-[var(--color-mist-400)]">
-          {pageLead} Znaleziono <span class="text-white font-semibold">{results.total}</span>
+          {pageLead} Znaleziono <span class="text-white font-semibold">{results.total}</span>{' '}
           {results.total === 1 ? 'pojazd' : results.total < 5 ? 'pojazdy' : 'pojazdów'}.
         </p>
       </header>

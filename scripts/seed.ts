@@ -5,7 +5,11 @@
 import { loadEnv } from './_env';
 loadEnv();
 
-import { createCar, countCars } from '../src/lib/cars';
+import { createCar, countCars, getCarByVin } from '../src/lib/cars';
+import { audiA8D4 } from './samples/audi-a8-d4';
+
+/** Auta z prawdziwych ogłoszeń – dodawane zawsze, jeśli nie ma ich w bazie (po VIN). */
+const realListings = [audiA8D4];
 
 const sample = [
   {
@@ -75,9 +79,15 @@ const sample = [
 ];
 
 async function main() {
+  for (const car of realListings) {
+    if (car.vin && (await getCarByVin(car.vin))) continue;
+    const created = await createCar(car);
+    console.log(`✓ Dodano ogłoszenie: ${created.brand} ${created.model} (/cars/${created.slug})`);
+  }
+
   const before = await countCars();
-  if (before.total > 0) {
-    console.log(`Baza zawiera już ${before.total} aut – pomijam seedowanie. (Usuń je w panelu, aby zaseedować ponownie.)`);
+  if (before.total > realListings.length) {
+    console.log(`Baza zawiera już ${before.total} aut – pomijam auta demonstracyjne. (Usuń je w panelu, aby zaseedować ponownie.)`);
     return;
   }
   for (const car of sample) {
