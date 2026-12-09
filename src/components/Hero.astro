@@ -1,13 +1,14 @@
 ---
 import Icon from './Icon.astro';
 import type { Stats } from '../lib/cars';
+import type { MapaAukcji } from '../lib/mapa';
 import { forma, pozostalo } from '../lib/format';
-interface Props { stats: Stats | null }
-const { stats } = Astro.props;
+interface Props { stats: Stats | null; mapa: MapaAukcji | null }
+const { stats, mapa } = Astro.props;
 const live = stats?.live ?? 0;
 ---
 <section class="hero" aria-labelledby="hero-title">
-  <div class="hero__canvas" data-hero-canvas aria-hidden="true"></div>
+  <div class="hero__canvas" data-hero-canvas data-mapa={JSON.stringify(mapa ?? { tryb: 'brak', trasy: [] })} aria-hidden="true"></div>
   <div class="hero__veil"></div>
   <div class="hero__inner wrap">
     <p class="eyebrow hero__eyebrow fade-up">
@@ -49,8 +50,8 @@ const live = stats?.live ?? 0;
     }
   };
   if (host && webgl()) {
-    import('../scripts/hero/scene')
-      .then(({ startHero }) => startHero(host))
+    Promise.all([import('../scripts/hero/scene'), import('../scripts/hero/geo')])
+      .then(([{ startHero }, { parseMapaAukcji }]) => startHero(host, parseMapaAukcji(host.dataset.mapa)))
       .catch((e) => console.warn('Hero 3D niedostępne:', e));
   }
 </script>

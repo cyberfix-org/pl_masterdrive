@@ -6,9 +6,11 @@ bazy PostgreSQL, przyjmuje prośby o ofertę PDF i zapisy na powiadomienia o mod
 skrypty co ręcznie (`umowa/generuj_oferte.py` i `umowa/wyslij_oferte.py`), uruchamiane przez worker
 `umowa/oferty_ze_strony.py` w repo scrapera.
 
-- **Hero 3D (three.js)**: sylwetka GT z ~60 tys. świetlnych cząsteczek (proceduralnie, bez cudzych modeli):
-  składa się z pyłu, po karoserii przesuwa się studyjne światło, podłoga ją odbija, kursor rozpycha pył,
-  a przewijanie „wystrzeliwuje” auto ze smugami. Słabszy sprzęt dostaje mniej cząsteczek; przy
+- **Hero 3D (three.js) – Europa ze złotego pyłu**: kontury z Natural Earth w projekcji Eurostatu (LAEA).
+  Mapa składa się od Warszawy na zewnątrz, a z regionów, w których trwają aukcje (prosto z bazy), lecą do
+  Warszawy świetliste łuki z kometami – czerwone, gdy aukcja kończy się w ciągu doby. Kursor unosi kraj
+  i pokazuje liczbę aut, najbliższy koniec i regiony; przewijanie zjeżdża kamerą nad Polskę. Gdy nic nie
+  trwa – spokojniejsze łuki z ostatnich 30 dni. Słabszy sprzęt dostaje mniej pyłu; przy
   `prefers-reduced-motion` jest jedna nieruchoma klatka; bez WebGL – samo tło.
 - **Aukcje**: lista z filtrami (marka, model, paliwo, rodzaj, kraj, rocznik, cena, przebieg, wyszukiwanie,
   sortowanie), odliczanie do końca, strona auta z galerią (do ~100 zdjęć, pełny ekran, klawiatura, gesty),
@@ -33,6 +35,15 @@ pl_autoplac_scraper (codziennie, GitHub Actions)        pl_masterdrive (ta stron
 ```
 
 Strona zakłada swoje tabele sama (schemat `web`, plik `db/schema.sql`), tabele scrapera tylko czyta.
+
+## Mapa w hero
+
+- Kontury: `src/scripts/hero/europa.json` (~125 KB, ~43 KB po kompresji), generowany przez `npm run mapa`
+  ze zbioru Natural Earth 1:50m (domena publiczna, paczka `world-atlas`). Biblioteki geograficzne są tylko
+  w devDependencies – przeglądarka dostaje sam plik z konturami i three.js.
+- Skąd łuki: lokalizacja auta z Autoroli (np. `DK, Østjylland`). Regiony Danii, Austrii i Niemiec mają
+  współrzędne w `src/lib/mapa.ts` (`REGIONY_ZRODLO`); region spoza listy startuje ze stolicy kraju.
+  Nowy region = jedna linijka w tej tabeli.
 
 ## Uruchomienie lokalne
 
@@ -93,9 +104,11 @@ ofert) → tutaj **Wdrożenie strony** z `PUBLICZNA=true`.
 ```
 src/pages/            index (hero, aukcje, jak to działa, powiadomienia, FAQ), aukcje/, newsletter/, api/, foto/
 src/components/       Hero, CarCard, Gallery, Newsletter, Steps, Why, Faq, …
-src/scripts/hero/     scena three.js: car-points.ts (geometria), scene.ts (shadery, kamera, interakcje)
+src/scripts/hero/     scena three.js: scene.ts (shadery, kamera, interakcje), geo.ts (mapa, projekcja),
+                      europa.json (kontury – z scripts/mapa-europy.mjs)
 src/scripts/          motion.ts (Lenis + GSAP), forms.ts, gallery.ts, countdown.ts
-src/lib/              db.ts (pula, schemat), cars.ts (zapytania), subscriptions.ts, mail.ts, photos.ts
+src/lib/              db.ts (pula, schemat), cars.ts (zapytania), mapa.ts (trasy aukcji na mapę),
+                      subscriptions.ts, mail.ts, photos.ts
 db/schema.sql         tabele i widok strony (schemat web)
 db/rola-www.sql       osobna rola bazy dla strony
 deploy/Caddyfile      HTTPS

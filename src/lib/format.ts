@@ -54,6 +54,16 @@ export function pozostalo(end: Date | null, now = new Date()): string {
   return d > 0 ? `${d} d ${pad(h)}:${pad(m)}:${pad(sec)}` : `${pad(h)}:${pad(m)}:${pad(sec)}`;
 }
 
+/** Krótko, ile zostało: „za 40 min”, „za 5 h”, „za 2 dni”. */
+export function zaIle(end: Date, now = new Date()): string {
+  const min = Math.round((end.getTime() - now.getTime()) / 60000);
+  if (min <= 0) return 'zakończona';
+  if (min < 60) return `za ${min} min`;
+  const h = Math.round(min / 60);
+  if (h < 24) return `za ${h} h`;
+  const d = Math.round(h / 24);
+  return `za ${d} ${forma(d, 'dzień', 'dni', 'dni')}`;
+}
 export function forma(n: number, jedna: string, kilka: string, wiele: string): string {
   if (n === 1) return jedna;
   const r10 = n % 10;

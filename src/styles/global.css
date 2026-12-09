@@ -532,6 +532,109 @@ em,
   width: 100% !important;
   height: 100% !important;
 }
+
+/* podpisy na mapie i podpowiedź po najechaniu na kraj (pozycje ustawia scena) */
+.map-ui {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.map-label {
+  position: absolute;
+  top: 0;
+  left: 0;
+  font-size: 0.66rem;
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--text-2);
+  white-space: nowrap;
+  opacity: 0;
+  transition: opacity 0.9s var(--ease);
+  text-shadow: 0 1px 12px rgb(7 8 10 / 0.9);
+}
+.map-label.is-on {
+  opacity: 1;
+}
+.map-label__in {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: -0.6em 0 0 18px;
+}
+.map-label--l .map-label__in {
+  margin-left: -18px;
+  transform: translateX(-100%);
+}
+.map-label__a {
+  font-family: var(--serif);
+  font-size: 1.05rem;
+  font-weight: 400;
+  letter-spacing: 0;
+  color: var(--gold-2);
+}
+.map-label--home {
+  color: var(--text);
+}
+.map-label--home .map-label__in {
+  margin-left: 26px;
+}
+.map-label--home.map-label--l .map-label__in {
+  margin-left: -26px;
+}
+@media (max-width: 599px) {
+  .map-label--home .map-label__a {
+    display: none;
+  }
+}
+.map-label--home .map-label__a {
+  font-family: var(--sans);
+  font-size: 0.6rem;
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  color: var(--gold);
+}
+.map-tip {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: grid;
+  gap: 3px;
+  min-width: 180px;
+  max-width: 300px;
+  padding: 12px 14px;
+  border: 1px solid var(--line-2);
+  border-radius: var(--radius-s);
+  background: rgb(16 18 22 / 0.78);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  box-shadow: 0 18px 40px -18px rgb(0 0 0 / 0.8);
+  opacity: 0;
+  transition: opacity 0.25s var(--ease);
+}
+.map-tip.is-on {
+  opacity: 1;
+}
+.map-tip strong {
+  font-family: var(--serif);
+  font-size: 1.35rem;
+  font-weight: 400;
+  line-height: 1.05;
+}
+.map-tip span {
+  font-size: 0.82rem;
+  color: var(--text-2);
+}
+.map-tip.is-hot span {
+  color: var(--gold-2);
+}
+.map-tip small {
+  font-size: 0.72rem;
+  color: var(--text-3);
+}
+.map-tip small:empty {
+  display: none;
+}
 .hero__veil {
   position: absolute;
   inset: 0;
@@ -544,6 +647,11 @@ em,
   .hero__veil {
     background: linear-gradient(0deg, var(--bg) 6%, rgb(7 8 10 / 0.72) 46%, transparent 72%);
   }
+}
+/* bloki tekstu tylko na szerokość treści – obok nich kursor ma działać na mapie */
+.hero__inner > * {
+  width: fit-content;
+  max-width: 100%;
 }
 .hero__inner {
   position: relative;

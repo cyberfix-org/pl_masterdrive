@@ -10,6 +10,7 @@ import Faq from '../components/Faq.astro';
 import { pytania } from '../lib/faq';
 import Icon from '../components/Icon.astro';
 import { allMakes, endingSoon, recentlyEnded, stats as getStats } from '../lib/cars';
+import { mapaAukcji, type MapaAukcji } from '../lib/mapa';
 import { firma, SITE_URL } from '../lib/config';
 import { forma } from '../lib/format';
 
@@ -17,9 +18,10 @@ let stats = null;
 let cars: Awaited<ReturnType<typeof endingSoon>> = [];
 let ended: typeof cars = [];
 let makes: string[] = [];
+let mapa: MapaAukcji | null = null;
 let dbError = false;
 try {
-  [stats, cars, makes] = await Promise.all([getStats(), endingSoon(8), allMakes()]);
+  [stats, cars, makes, mapa] = await Promise.all([getStats(), endingSoon(8), allMakes(), mapaAukcji()]);
   if (!cars.length) ended = await recentlyEnded(4);
 } catch (e) {
   dbError = true;
@@ -50,7 +52,7 @@ if (dbError) Astro.response.status = 503;
   description="Auta z aukcji flotowych i leasingowych w Danii, Austrii i Niemczech. Licytujemy do Twojego limitu, przywozimy do Polski, a pełną kalkulację kosztów dostajesz w PDF."
   jsonLd={jsonLd}
 >
-  <Hero stats={stats} />
+  <Hero stats={stats} mapa={mapa} />
   <Marquee items={stats?.marki ?? []} />
 
   <section class="section live" id="aukcje" aria-labelledby="live-title">
