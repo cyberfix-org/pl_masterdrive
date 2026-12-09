@@ -1,54 +1,45 @@
 ---
-import { siteConfig } from '../config/site';
-const year = new Date().getFullYear();
+import Logo from './Logo.astro';
+import { firma } from '../lib/config';
+const rok = new Date().getFullYear();
 ---
-
-<footer id="kontakt" class="border-t border-white/5 bg-[var(--color-ink-950)]">
-  <div class="container-xl py-14 grid gap-10 md:grid-cols-4">
-    <div class="md:col-span-2">
-      <div class="flex items-center gap-2 text-white font-[var(--font-display)] text-xl font-extrabold">
-        <span class="inline-grid place-items-center w-9 h-9 rounded-lg" style="background:var(--accent)">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M5 13l1.5-4.5A2 2 0 0 1 8.4 7h7.2a2 2 0 0 1 1.9 1.5L19 13" />
-            <path d="M3 13h18v4a1 1 0 0 1-1 1h-1a2 2 0 0 1-4 0H9a2 2 0 0 1-4 0H4a1 1 0 0 1-1-1z" />
-          </svg>
-        </span>
-        {siteConfig.name}
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="footer-grid">
+      <div>
+        <a class="brand" href="/" aria-label="MasterDrive – strona główna"><Logo /><span class="brand__word">MasterDrive</span></a>
+        <p class="footer-claim">Auta z europejskich aukcji – <em class="gold">z pełną kalkulacją</em>, zanim podejmiesz decyzję.</p>
       </div>
-      <p class="mt-4 max-w-sm text-[var(--color-mist-400)] leading-relaxed">{siteConfig.description}</p>
-      <div class="mt-5 flex gap-3">
-        <a href={siteConfig.social.instagram} class="w-10 h-10 grid place-items-center rounded-lg border border-white/10 text-[var(--color-mist-300)] hover:text-white hover:border-white/30 transition" aria-label="Instagram">IG</a>
-        <a href={siteConfig.social.facebook} class="w-10 h-10 grid place-items-center rounded-lg border border-white/10 text-[var(--color-mist-300)] hover:text-white hover:border-white/30 transition" aria-label="Facebook">FB</a>
-        <a href={siteConfig.social.youtube} class="w-10 h-10 grid place-items-center rounded-lg border border-white/10 text-[var(--color-mist-300)] hover:text-white hover:border-white/30 transition" aria-label="YouTube">YT</a>
+      <div>
+        <h3>Strona</h3>
+        <ul>
+          <li><a href="/aukcje">Aukcje</a></li>
+          <li><a href="/#jak-to-dziala">Jak to działa</a></li>
+          <li><a href="/#powiadomienia">Powiadomienia o modelu</a></li>
+          <li><a href="/#faq">Pytania</a></li>
+        </ul>
+      </div>
+      <div>
+        <h3>Kontakt</h3>
+        <ul>
+          <li><a href={`mailto:${firma.email}`}>{firma.email}</a></li>
+          {firma.telefon && <li><a href={`tel:${firma.telefon.replace(/\s/g, '')}`}>{firma.telefon}</a></li>}
+          <li>{firma.adres}</li>
+          <li>NIP {firma.nip}</li>
+        </ul>
+      </div>
+      <div>
+        <h3>Informacje</h3>
+        <ul>
+          <li><a href="/polityka-prywatnosci">Polityka prywatności</a></li>
+          <li><a href="/newsletter/wypisz">Wypisz z powiadomień</a></li>
+        </ul>
       </div>
     </div>
-
-    <div>
-      <h3 class="text-white font-semibold mb-4">Nawigacja</h3>
-      <ul class="space-y-2.5 text-[var(--color-mist-400)]">
-        <li><a href="/" class="hover:text-white transition">Cockpit</a></li>
-        <li><a href="/cars" class="hover:text-white transition">Na sprzedaż</a></li>
-        <li><a href="/cars?status=sold" class="hover:text-white transition">Sprzedane</a></li>
-        <li><a href="/about" class="hover:text-white transition">O Nas</a></li>
-        <li><a href="/admin" class="hover:text-white transition">Panel CMS</a></li>
-      </ul>
-    </div>
-
-    <div>
-      <h3 class="text-white font-semibold mb-4">Kontakt</h3>
-      <ul class="space-y-2.5 text-[var(--color-mist-400)]">
-        <li><a href={`tel:${siteConfig.contact.phone.replace(/\s/g, '')}`} class="hover:text-white transition">{siteConfig.contact.phone}</a></li>
-        <li><a href={`mailto:${siteConfig.contact.email}`} class="hover:text-white transition">{siteConfig.contact.email}</a></li>
-        <li>{siteConfig.contact.address}</li>
-        <li class="text-[var(--color-mist-500)]">{siteConfig.contact.hours}</li>
-      </ul>
-    </div>
-  </div>
-
-  <div class="border-t border-white/5">
-    <div class="container-xl py-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-sm text-[var(--color-mist-500)]">
-      <p>© {year} {siteConfig.name}. Wszelkie prawa zastrzeżone.</p>
-      <p>Zaprojektowano z pasją do motoryzacji.</p>
+    <div class="footer-word" aria-hidden="true">MasterDrive</div>
+    <div class="footer-bottom">
+      <span>© {rok} {firma.marka}. Ceny na stronie to oferty z aukcji w chwili ostatniej aktualizacji.</span>
+      <span>Wszystkie koszty przed licytacją znajdziesz w ofercie PDF.</span>
     </div>
   </div>
 </footer>

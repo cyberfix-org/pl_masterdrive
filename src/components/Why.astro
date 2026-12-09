@@ -1,0 +1,167 @@
+---
+import Icon from './Icon.astro';
+---
+<section class="section why" aria-labelledby="why-title">
+  <div class="wrap">
+    <div class="section-head section-head--split">
+      <div class="section-head">
+        <p class="eyebrow"><span class="idx">03</span> Dlaczego MasterDrive</p>
+        <h2 id="why-title" data-split>Przejrzyście. <em>Co do złotówki.</em></h2>
+      </div>
+      <p class="lead" data-reveal>Aukcje B2B to auta z flot i leasingów: zwykle z udokumentowanym serwisem i rzetelnym opisem stanu. My dokładamy do tego jasne koszty i pilnowanie Twojego limitu.</p>
+    </div>
+    <div class="bento" data-stagger>
+      <article class="tile tile--offer">
+        <div>
+          <h3><Icon name="doc" class="tile__icon" /> Pełna kalkulacja przed licytacją</h3>
+          <p>Jeden PDF, w którym widać każdą pozycję – tak samo dla każdego auta.</p>
+        </div>
+        <ul class="ledger" aria-label="Co jest w ofercie">
+          <li><span>Aktualna cena auta</span><i></i></li>
+          <li><span>Opłaty aukcyjne</span><i></i></li>
+          <li><span>Transport do Polski</span><i></i></li>
+          <li><span>Akcyza (szacunek)</span><i></i></li>
+          <li><span>Prowizja MasterDrive</span><i></i></li>
+          <li><span>VAT</span><i></i></li>
+          <li class="sum"><span>Razem brutto</span><b>✓</b></li>
+        </ul>
+      </article>
+      <article class="tile">
+        <Icon name="shield" class="tile__icon tile__icon--lg" />
+        <h3>Limit, którego nie przekroczymy</h3>
+        <p>Cenę maksymalną wpisujemy do umowy zlecenia. Jeśli licytacja ją przebije – odpuszczamy.</p>
+      </article>
+      <article class="tile">
+        <Icon name="search" class="tile__icon tile__icon--lg" />
+        <h3>Raport stanu z aukcji</h3>
+        <p>Nawet 100 zdjęć, lista uszkodzeń z oceną, książka serwisowa i ostatni przegląd – przed decyzją.</p>
+      </article>
+      <article class="tile">
+        <Icon name="truck" class="tile__icon tile__icon--lg" />
+        <h3>Transport i tłumaczenia</h3>
+        <p>Auto przyjeżdża do Polski z kompletem dokumentów przetłumaczonych do rejestracji.</p>
+      </article>
+      <article class="tile tile--bell">
+        <Icon name="bell" class="tile__icon tile__icon--lg" />
+        <h3>Powiadomienia o modelu</h3>
+        <p>Zapisz się na konkretny model – gdy pojawi się na aukcji, dostaniesz gotową ofertę PDF.</p>
+        <a class="link" href="#powiadomienia">Ustaw powiadomienie <Icon name="arrow" class="arrow" /></a>
+      </article>
+    </div>
+  </div>
+</section>
+<style>
+  .lead {
+    color: var(--text-2);
+    font-size: var(--fs-lead);
+    max-width: 46ch;
+  }
+  .bento {
+    display: grid;
+    gap: clamp(12px, 1.4vw, 20px);
+    grid-template-columns: 1fr;
+  }
+  @media (min-width: 760px) {
+    .bento {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+  @media (min-width: 1100px) {
+    .bento {
+      grid-template-columns: repeat(4, 1fr);
+      grid-template-rows: auto auto;
+    }
+    .tile--offer {
+      grid-column: span 2;
+      grid-row: span 2;
+    }
+  }
+  .tile {
+    position: relative;
+    display: grid;
+    align-content: start;
+    gap: 14px;
+    padding: clamp(24px, 2.6vw, 36px);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background:
+      radial-gradient(120% 90% at 100% 0%, rgb(201 169 110 / 0.07), transparent 55%),
+      linear-gradient(180deg, var(--surface), var(--bg-2));
+    overflow: hidden;
+    transition: border-color 0.6s var(--ease);
+  }
+  .tile:hover {
+    border-color: var(--line-2);
+  }
+  .tile h3 {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-family: var(--serif);
+    font-size: var(--fs-h3);
+    line-height: 1.08;
+  }
+  .tile p {
+    color: var(--text-2);
+  }
+  .tile :global(.tile__icon) {
+    width: 24px;
+    height: 24px;
+    color: var(--gold);
+    flex: none;
+  }
+  .tile :global(.tile__icon--lg) {
+    width: 34px;
+    height: 34px;
+    margin-bottom: 18px;
+  }
+  .tile--offer {
+    align-content: space-between;
+    gap: 36px;
+  }
+  .ledger {
+    display: grid;
+    gap: 0;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border-top: 1px solid var(--line);
+  }
+  .ledger li {
+    display: grid;
+    grid-template-columns: 1fr minmax(80px, 38%);
+    align-items: center;
+    gap: 20px;
+    padding: 15px 0;
+    border-bottom: 1px solid var(--line);
+    color: var(--text-2);
+    font-size: 0.95rem;
+  }
+  .ledger i {
+    height: 6px;
+    border-radius: 6px;
+    background: linear-gradient(90deg, var(--line-2), transparent);
+  }
+  .ledger li:nth-child(1) i { width: 100%; }
+  .ledger li:nth-child(2) i { width: 34%; }
+  .ledger li:nth-child(3) i { width: 46%; }
+  .ledger li:nth-child(4) i { width: 26%; }
+  .ledger li:nth-child(5) i { width: 30%; }
+  .ledger li:nth-child(6) i { width: 52%; }
+  .ledger .sum {
+    color: var(--text);
+    font-weight: 600;
+    border-bottom: 0;
+  }
+  .ledger .sum b {
+    justify-self: end;
+    color: var(--gold);
+    font-family: var(--serif);
+    font-size: 1.6rem;
+    font-weight: 400;
+  }
+  .tile--bell .link {
+    margin-top: 6px;
+    justify-self: start;
+  }
+</style>

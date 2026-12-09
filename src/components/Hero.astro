@@ -1,0 +1,56 @@
+---
+import Icon from './Icon.astro';
+import type { Stats } from '../lib/cars';
+import { forma, pozostalo } from '../lib/format';
+interface Props { stats: Stats | null }
+const { stats } = Astro.props;
+const live = stats?.live ?? 0;
+---
+<section class="hero" aria-labelledby="hero-title">
+  <div class="hero__canvas" data-hero-canvas aria-hidden="true"></div>
+  <div class="hero__veil"></div>
+  <div class="hero__inner wrap">
+    <p class="eyebrow hero__eyebrow fade-up">
+      <span class="live-dot" aria-hidden="true"></span>
+      {live > 0 ? `${live} ${forma(live, 'auto', 'auta', 'aut')} na aukcjach teraz` : 'Aukcje flotowe i leasingowe z Europy'}
+    </p>
+    <h1 class="hero__title" id="hero-title">
+      <span class="line"><span>Licytujemy w Europie.</span></span>
+      <span class="line"><span><em>Kluczyki odbierasz</em></span></span>
+      <span class="line"><span><em>w Polsce.</em></span></span>
+    </h1>
+    <p class="hero__lead fade-up d1">
+      Auta z aukcji leasingowych i flotowych, z historią serwisową i raportem stanu.<span class="hide-sm"> Licytujemy do Twojego limitu,
+      a pełną kalkulację z transportem, akcyzą i VAT dostajesz w PDF przed licytacją.</span>
+    </p>
+    <div class="hero__cta fade-up d2">
+      <a class="btn btn--gold" href="/aukcje" data-magnetic>Zobacz aukcje <Icon name="arrow" class="arrow" /></a>
+      <a class="btn" href="#powiadomienia"><Icon name="bell" class="arrow" /> <span>Powiadom mnie<span class="hide-sm"> o modelu</span></span></a>
+    </div>
+  </div>
+  <dl class="hero__stats fade-up d3">
+    <div><dt>Aut na aukcjach</dt><dd data-count={live}>{live}</dd></div>
+    <div><dt>{forma(stats?.kraje ?? 0, 'Kraj', 'Kraje', 'Krajów')} aukcji</dt><dd data-count={stats?.kraje ?? 0}>{stats?.kraje ?? 0}</dd></div>
+    <div>
+      <dt>Najbliższy koniec</dt>
+      <dd>{stats?.najblizszy ? <span data-koniec={stats.najblizszy.toISOString()} data-short>{pozostalo(stats.najblizszy)}</span> : '—'}</dd>
+    </div>
+  </dl>
+  <a class="hero__scroll" href="#aukcje" aria-label="Przewiń do aukcji"></a>
+</section>
+<script>
+  const host = document.querySelector<HTMLElement>('[data-hero-canvas]');
+  const webgl = () => {
+    try {
+      const c = document.createElement('canvas');
+      return !!c.getContext('webgl2');
+    } catch {
+      return false;
+    }
+  };
+  if (host && webgl()) {
+    import('../scripts/hero/scene')
+      .then(({ startHero }) => startHero(host))
+      .catch((e) => console.warn('Hero 3D niedostępne:', e));
+  }
+</script>

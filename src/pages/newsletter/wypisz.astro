@@ -1,0 +1,72 @@
+---
+import Simple from '../../layouts/Simple.astro';
+import { firma } from '../../lib/config';
+import { byToken, opis, unsubscribe } from '../../lib/subscriptions';
+
+const token = (Astro.url.searchParams.get('t') || '').trim();
+let stan: 'pytanie' | 'ok' | 'brak' | 'blad' | 'bez-linku' = token ? 'pytanie' : 'bez-linku';
+let sub: any = null;
+let ile = 0;
+try {
+  if (Astro.request.method === 'POST') {
+    const form = await Astro.request.formData();
+    const t = String(form.get('t') || token);
+    ile = await unsubscribe(t, form.get('wszystkie') === 'on');
+    sub = await byToken(t);
+    stan = sub ? 'ok' : 'brak';
+  } else if (token) {
+    sub = await byToken(token);
+    if (!sub) stan = 'brak';
+  }
+} catch (e) {
+  console.error('[wypisz]', (e as Error).message);
+  stan = 'blad';
+}
+const co = sub ? opis(sub) : '';
+---
+<Simple title="Wypisanie z powiadomień" description="Wyłącz powiadomienia MasterDrive o autach z aukcji." noindex>
+  <p class="eyebrow">Powiadomienia o modelu</p>
+  {stan === 'pytanie' && (
+    <>
+      <h1>Wyłączyć <em>powiadomienia?</em></h1>
+      <p>Przestaniemy wysyłać oferty o autach: <strong>{co}</strong>.</p>
+      <form method="post" class="actions wypisz">
+        <input type="hidden" name="t" value={token} />
+        <label class="check"><input type="checkbox" name="wszystkie" /> <span>Wyłącz wszystkie powiadomienia dla {sub?.email}</span></label>
+        <button class="btn btn--gold" type="submit">Wypisz mnie</button>
+      </form>
+    </>
+  )}
+  {stan === 'ok' && (
+    <>
+      <h1>Wypisano.</h1>
+      <p>{ile > 1 ? `Wyłączyliśmy ${ile} powiadomienia dla tego adresu.` : `Nie wyślemy już ofert o autach: ${co}.`} Możesz zapisać się ponownie w każdej chwili.</p>
+      <div class="actions"><a class="btn" href="/">Strona główna</a></div>
+    </>
+  )}
+  {stan === 'brak' && (
+    <>
+      <h1>Link jest <em>nieaktualny.</em></h1>
+      <p>Nie znaleźliśmy tego zapisu. Jeśli nadal dostajesz od nas wiadomości, napisz na <a href={`mailto:${firma.email}`}>{firma.email}</a>.</p>
+    </>
+  )}
+  {stan === 'bez-linku' && (
+    <>
+      <h1>Wypisanie <em>z powiadomień.</em></h1>
+      <p>Użyj linku „Wypisz się” z dowolnej wiadomości od nas albo napisz na <a href={`mailto:${firma.email}`}>{firma.email}</a> – wyłączymy powiadomienia ręcznie.</p>
+    </>
+  )}
+  {stan === 'blad' && (
+    <>
+      <h1>Coś poszło <em>nie tak.</em></h1>
+      <p>Spróbuj ponownie za chwilę albo napisz na <a href={`mailto:${firma.email}`}>{firma.email}</a>.</p>
+    </>
+  )}
+</Simple>
+<style>
+  .wypisz {
+    display: grid;
+    gap: 20px;
+    justify-items: start;
+  }
+</style>

@@ -1,0 +1,13 @@
+---
+import Simple from '../layouts/Simple.astro';
+Astro.response.status = 404;
+---
+<Simple title="Nie ma takiej strony" description="Strona nie istnieje albo aukcja została usunięta." noindex>
+  <p class="eyebrow">Błąd 404</p>
+  <h1>Ta droga <em>nigdzie nie prowadzi.</em></h1>
+  <p>Strona nie istnieje albo aukcja została usunięta z naszej listy.</p>
+  <div class="actions">
+    <a class="btn btn--gold" href="/aukcje">Zobacz aukcje</a>
+    <a class="btn" href="/">Strona główna</a>
+  </div>
+</Simple>

@@ -1,0 +1,65 @@
+---
+import Simple from '../../layouts/Simple.astro';
+import { byToken, confirm, opis } from '../../lib/subscriptions';
+
+// Link z e-maila otwiera stronę z przyciskiem (POST), żeby skanery linków w poczcie nie potwierdzały zapisu same.
+const token = (Astro.url.searchParams.get('t') || '').trim();
+let stan: 'pytanie' | 'ok' | 'juz' | 'brak' | 'blad' = 'pytanie';
+let sub: any = null;
+try {
+  if (Astro.request.method === 'POST') {
+    const form = await Astro.request.formData();
+    stan = await confirm(String(form.get('t') || token));
+    sub = await byToken(String(form.get('t') || token));
+  } else {
+    sub = await byToken(token);
+    if (!sub || sub.status === 'unsubscribed') stan = 'brak';
+    else if (sub.status === 'active') stan = 'juz';
+  }
+} catch (e) {
+  console.error('[potwierdz]', (e as Error).message);
+  stan = 'blad';
+}
+const co = sub ? opis(sub) : '';
+---
+<Simple title="Potwierdzenie powiadomień" description="Potwierdź zapis na powiadomienia MasterDrive o autach z aukcji." noindex>
+  <p class="eyebrow">Powiadomienia o modelu</p>
+  {stan === 'pytanie' && (
+    <>
+      <h1>Potwierdź <em>powiadomienia.</em></h1>
+      <p>Będziemy wysyłać oferty PDF, gdy na aukcjach pojawią się auta: <strong>{co}</strong>. Najwyżej raz dziennie, tylko nowe auta.</p>
+      <form method="post" class="actions">
+        <input type="hidden" name="t" value={token} />
+        <button class="btn btn--gold" type="submit">Potwierdzam zapis</button>
+        <a class="btn" href="/">Nie teraz</a>
+      </form>
+    </>
+  )}
+  {stan === 'ok' && (
+    <>
+      <h1>Gotowe. <em>Szukamy dla Ciebie.</em></h1>
+      <p>Powiadomienia o autach <strong>{co}</strong> są włączone. Jeśli takie auta są już na aukcjach, pierwsza oferta PDF przyjdzie za kilka minut.</p>
+      <div class="actions"><a class="btn btn--gold" href="/aukcje">Zobacz aukcje</a></div>
+    </>
+  )}
+  {stan === 'juz' && (
+    <>
+      <h1>To powiadomienie <em>już działa.</em></h1>
+      <p>Powiadomienia o autach <strong>{co}</strong> były wcześniej potwierdzone. Nic nie musisz robić.</p>
+      <div class="actions"><a class="btn" href="/aukcje">Zobacz aukcje</a></div>
+    </>
+  )}
+  {stan === 'brak' && (
+    <>
+      <h1>Link jest <em>nieaktualny.</em></h1>
+      <p>Nie znaleźliśmy tego zapisu – mógł zostać wycofany. Zapisz się ponownie na stronie głównej.</p>
+      <div class="actions"><a class="btn btn--gold" href="/#powiadomienia">Ustaw powiadomienie</a></div>
+    </>
+  )}
+  {stan === 'blad' && (
+    <>
+      <h1>Coś poszło <em>nie tak.</em></h1>
+      <p>Nie udało się teraz potwierdzić zapisu. Spróbuj ponownie za chwilę – link z e-maila nadal działa.</p>
+    </>
+  )}
+</Simple>

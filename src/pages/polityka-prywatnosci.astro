@@ -1,0 +1,31 @@
+---
+import Simple from '../layouts/Simple.astro';
+import { firma } from '../lib/config';
+---
+<Simple title="Polityka prywatności" description="Jak MasterDrive przetwarza dane osobowe z formularzy ofert i powiadomień.">
+  <p class="eyebrow">Informacje prawne</p>
+  <h1>Polityka <em>prywatności</em></h1>
+  <p>Ta strona wyjaśnia, jakie dane zbieramy przez formularze na masterdrive.eu, po co i jak długo je przechowujemy.</p>
+
+  <h2>Administrator danych</h2>
+  <p>{firma.podmiot}, {firma.adres}, NIP {firma.nip}. Kontakt w sprawach danych: <a href={`mailto:${firma.email}`}>{firma.email}</a>.</p>
+
+  <h2>Jakie dane i po co</h2>
+  <ul>
+    <li><strong>Prośba o ofertę PDF</strong> – adres e-mail, opcjonalnie imię lub nazwa firmy i telefon. Przetwarzamy je, żeby przygotować i wysłać ofertę oraz odpowiedzieć na pytania (art. 6 ust. 1 lit. b RODO – działania przed zawarciem umowy na Twoje żądanie).</li>
+    <li><strong>Powiadomienia o modelu</strong> – adres e-mail i kryteria (marka, model, roczniki, budżet). Wysyłamy oferty aut pasujących do kryteriów na podstawie Twojej zgody (art. 6 ust. 1 lit. a RODO), potwierdzonej linkiem z e-maila.</li>
+    <li><strong>Bezpieczeństwo</strong> – adres IP i przeglądarka zapisane przy formularzu, żeby wykazać udzielenie zgody i chronić formularze przed nadużyciami (art. 6 ust. 1 lit. f RODO).</li>
+  </ul>
+
+  <h2>Jak długo</h2>
+  <p>Dane z próśb o ofertę przechowujemy do 2 lat od ostatniego kontaktu, chyba że zawrzemy umowę – wtedy przez okres wymagany przepisami. Dane powiadomień – do wycofania zgody; po wypisaniu zachowujemy tylko informację o zgodzie i jej wycofaniu, żeby móc to wykazać.</p>
+
+  <h2>Komu przekazujemy dane</h2>
+  <p>Dostawcom, którzy pomagają nam prowadzić stronę i wysyłać e-maile (hosting, serwer pocztowy), wyłącznie w zakresie potrzebnym do tych usług. Nie sprzedajemy danych i nie przekazujemy ich do celów marketingowych innych firm.</p>
+
+  <h2>Twoje prawa</h2>
+  <p>Masz prawo dostępu do danych, ich sprostowania, usunięcia, ograniczenia przetwarzania, przeniesienia oraz sprzeciwu. Zgodę na powiadomienia możesz wycofać w każdej chwili linkiem „Wypisz się” z wiadomości – bez wpływu na zgodność z prawem wcześniejszego przetwarzania. Przysługuje Ci skarga do Prezesa Urzędu Ochrony Danych Osobowych.</p>
+
+  <h2>Pliki cookie</h2>
+  <p>Strona nie używa plików cookie do śledzenia ani reklam. Nie korzystamy z zewnętrznych narzędzi analitycznych ani czcionek ładowanych z obcych serwerów.</p>
+</Simple>

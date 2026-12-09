@@ -1,0 +1,236 @@
+---
+import Base from '../../layouts/Base.astro';
+import CarCard from '../../components/CarCard.astro';
+import Pagination from '../../components/Pagination.astro';
+import Newsletter from '../../components/Newsletter.astro';
+import Icon from '../../components/Icon.astro';
+import { allMakes, facets as getFacets, parseFilters, searchCars, SORTY, type Facets } from '../../lib/cars';
+import { forma, liczba } from '../../lib/format';
+
+const f = parseFilters(Astro.url.searchParams);
+let result = { cars: [] as Awaited<ReturnType<typeof searchCars>>['cars'], total: 0, pages: 1 };
+let facets: Facets = { marki: [], modele: [], paliwa: [], kraje: [], lata: { min: null, max: null } };
+let makes: string[] = [];
+let dbError = false;
+try {
+  [result, facets, makes] = await Promise.all([searchCars(f), getFacets(f.marka), allMakes()]);
+} catch (e) {
+  dbError = true;
+  Astro.response.status = 503;
+  console.error('[aukcje]', (e as Error).message);
+}
+const filtered = Boolean(f.marka || f.model || f.paliwo || f.kraj || f.rocznikOd || f.rocznikDo || f.cenaDo || f.przebiegDo || f.szukaj || f.rodzaj);
+const title = f.marka ? `${f.marka}${f.model ? ' ' + f.model : ''} z aukcji` : 'Aukcje samochodów';
+const lata: number[] = [];
+for (let y = new Date().getFullYear(); y >= 2005; y--) lata.push(y);
+const q = Astro.url.searchParams;
+const status = q.get('ok') ? { ok: true, message: q.get('ok')! } : q.get('blad') ? { ok: false, message: q.get('blad')! } : null;
+---
+<Base
+  title={title}
+  description={`${result.total} ${forma(result.total, 'auto', 'auta', 'aut')} na trwających aukcjach flotowych i leasingowych w Europie. Filtruj po marce, modelu, roczniku i cenie – pełną kalkulację dostaniesz w ofercie PDF.`}
+  noindex={filtered || f.strona > 1}
+>
+  <section class="list-hero">
+    <div class="wrap">
+      <p class="eyebrow">Aukcje na żywo</p>
+      <h1 class="list-title">{f.marka ? <>{f.marka} <em>{f.model || 'z aukcji'}</em></> : <>Aukcje <em>samochodów</em></>}</h1>
+      <p class="list-count"><span class="num">{liczba(result.total)}</span> {forma(result.total, 'auto', 'auta', 'aut')}{filtered ? ' pasuje do filtrów' : ' na trwających aukcjach'}</p>
+    </div>
+  </section>
+
+  <section class="wrap list-body">
+    <form class="filters" method="get" action="/aukcje" data-filters data-models>
+      <div class="filters__row">
+        <label class="search">
+          <Icon name="search" />
+          <span class="sr-only">Szukaj</span>
+          <input class="input" type="search" name="q" value={f.szukaj ?? ''} placeholder="Szukaj: marka, model, wersja…" />
+        </label>
+        <select class="select" name="sort" aria-label="Sortowanie">
+          {Object.entries(SORTY).map(([k, v]) => <option value={k} selected={f.sort === k}>{v.label}</option>)}
+        </select>
+      </div>
+      <div class="filters__grid">
+        <select class="select" name="marka" aria-label="Marka">
+          <option value="">Wszystkie marki</option>
+          {facets.marki.map((m) => <option value={m.nazwa} selected={f.marka?.toLowerCase() === m.nazwa.toLowerCase()}>{m.nazwa} ({m.ile})</option>)}
+        </select>
+        <select class="select" name="model" aria-label="Model" disabled={!f.marka} data-models-list>
+          <option value="">Wszystkie modele</option>
+          {facets.modele.map((m) => <option value={m.nazwa} selected={f.model?.toLowerCase() === m.nazwa.toLowerCase()}>{m.nazwa} ({m.ile})</option>)}
+        </select>
+        <select class="select" name="paliwo" aria-label="Paliwo">
+          <option value="">Każde paliwo</option>
+          {['Benzyna', 'Diesel', 'Hybryda', 'Elektryczny'].map((p) => <option value={p} selected={f.paliwo === p}>{p}</option>)}
+        </select>
+        <select class="select" name="rodzaj" aria-label="Rodzaj">
+          <option value="">Każdy rodzaj</option>
+          <option value="osobowe" selected={f.rodzaj === 'osobowe'}>Osobowe</option>
+          <option value="dostawcze" selected={f.rodzaj === 'dostawcze'}>Dostawcze</option>
+        </select>
+        <select class="select" name="kraj" aria-label="Kraj aukcji">
+          <option value="">Wszystkie kraje</option>
+          {facets.kraje.map((k) => <option value={k.nazwa} selected={f.kraj === k.nazwa}>{k.nazwa} ({k.ile})</option>)}
+        </select>
+        <select class="select" name="od" aria-label="Rocznik od">
+          <option value="">Rocznik od</option>
+          {lata.map((y) => <option value={y} selected={f.rocznikOd === y}>od {y}</option>)}
+        </select>
+        <input class="input" type="number" name="cena" inputmode="numeric" min="1000" step="1000" value={f.cenaDo ?? ''} placeholder="Cena do (zł)" aria-label="Cena do (zł)" />
+        <input class="input" type="number" name="przebieg" inputmode="numeric" min="1000" step="5000" value={f.przebiegDo ?? ''} placeholder="Przebieg do (km)" aria-label="Przebieg do (km)" />
+      </div>
+      <div class="filters__actions">
+        <button class="btn btn--sm btn--gold" type="submit">Pokaż wyniki</button>
+        {filtered && <a class="link" href="/aukcje">Wyczyść filtry</a>}
+      </div>
+    </form>
+
+    {dbError && <p class="notice notice--error">Nie możemy teraz wczytać aukcji. Spróbuj ponownie za chwilę.</p>}
+
+    {result.cars.length > 0 ? (
+      <div class="grid-cars" data-stagger>
+        {result.cars.map((car, i) => <CarCard car={car} eager={i < 3} />)}
+      </div>
+    ) : !dbError && (
+      <div class="empty">
+        <h2>{filtered ? 'Brak aut pasujących do filtrów' : 'Nowe aukcje już wkrótce'}</h2>
+        <p class="muted">{filtered ? 'Zmień filtry albo zapisz się na powiadomienie – wyślemy ofertę, gdy takie auto pojawi się na aukcji.' : 'Aktualizujemy aukcje codziennie. Zapisz się na powiadomienia o modelu, który Cię interesuje.'}</p>
+        <a class="btn btn--gold" href="#powiadomienia"><Icon name="bell" class="arrow" /> Powiadom mnie</a>
+      </div>
+    )}
+    <Pagination page={f.strona} pages={result.pages} url={Astro.url} />
+  </section>
+
+  <Newsletter makes={makes} marka={f.marka} model={f.model} status={status} />
+</Base>
+<style>
+  .list-hero {
+    padding: calc(var(--header-h) + clamp(48px, 8vw, 110px)) 0 clamp(32px, 4vw, 56px);
+    background: radial-gradient(70% 120% at 80% 0%, rgb(201 169 110 / 0.08), transparent 60%);
+  }
+  .list-title {
+    margin-top: 22px;
+    font-family: var(--serif);
+    font-size: var(--fs-h1);
+  }
+  .list-title em {
+    color: var(--gold-2);
+  }
+  .list-count {
+    margin-top: 16px;
+    color: var(--text-2);
+  }
+  .list-count .num {
+    color: var(--text);
+    font-weight: 700;
+  }
+  .list-body {
+    padding-bottom: clamp(80px, 10vw, 140px);
+  }
+  .filters {
+    display: grid;
+    gap: 12px;
+    margin-bottom: clamp(28px, 4vw, 48px);
+    padding: 16px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: rgb(16 18 22 / 0.6);
+  }
+  .filters__row {
+    display: grid;
+    gap: 12px;
+  }
+  @media (min-width: 700px) {
+    .filters__row {
+      grid-template-columns: 1fr 280px;
+    }
+  }
+  .filters__grid {
+    display: grid;
+    gap: 12px;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr));
+  }
+  .filters .select,
+  .filters .input {
+    min-height: 48px;
+    font-size: 0.92rem;
+  }
+  .filters .select:disabled {
+    opacity: 0.45;
+  }
+  .search {
+    position: relative;
+  }
+  .search :global(svg) {
+    position: absolute;
+    left: 16px;
+    top: 50%;
+    width: 18px;
+    height: 18px;
+    transform: translateY(-50%);
+    color: var(--text-3);
+  }
+  .search .input {
+    padding-left: 46px;
+  }
+  .filters__actions {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+  }
+  :global(.js-filters) .filters__actions .btn {
+    display: none;
+  }
+  .empty {
+    display: grid;
+    justify-items: center;
+    gap: 18px;
+    padding: clamp(56px, 8vw, 120px) 16px;
+    border: 1px dashed var(--line-2);
+    border-radius: var(--radius);
+    text-align: center;
+  }
+  .empty h2 {
+    font-family: var(--serif);
+    font-size: var(--fs-h3);
+  }
+  .empty p {
+    max-width: 52ch;
+  }
+</style>
+<script>
+  // filtry zmieniają wyniki od razu po wyborze (bez przycisku)
+  const form = document.querySelector<HTMLFormElement>('[data-filters]');
+  if (form) {
+    document.documentElement.classList.add('js-filters');
+    let t = 0;
+    const submit = () => {
+      const data = new FormData(form);
+      const q = new URLSearchParams();
+      data.forEach((v, k) => {
+        if (typeof v === 'string' && v.trim() && !(k === 'sort' && v === 'koniec')) q.set(k, v.trim());
+      });
+      location.href = `/aukcje${q.size ? `?${q}` : ''}`;
+    };
+    form.addEventListener('change', (e) => {
+      const el = e.target as HTMLElement;
+      if (el instanceof HTMLSelectElement && el.name === 'marka') {
+        const model = form.querySelector<HTMLSelectElement>('[name="model"]');
+        if (model) model.value = '';
+      }
+      if (el instanceof HTMLSelectElement) submit();
+    });
+    form.addEventListener('input', (e) => {
+      const el = e.target as HTMLInputElement;
+      if (el.type === 'number' || el.type === 'search') {
+        clearTimeout(t);
+        t = window.setTimeout(submit, 900);
+      }
+    });
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      submit();
+    });
+  }
+</script>

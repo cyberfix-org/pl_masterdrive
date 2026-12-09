@@ -1,0 +1,144 @@
+---
+import Icon from './Icon.astro';
+const steps = [
+  { icon: 'search', title: 'Wybierasz auto', text: 'Z aukcji na stronie albo z powiadomień o modelu, który Cię interesuje. Każde auto ma pełną galerię, dane techniczne i raport stanu z aukcji.' },
+  { icon: 'doc', title: 'Dostajesz kalkulację', text: 'Oferta PDF z rozbiciem kosztów: aktualna cena, opłaty aukcyjne, transport do Polski, szacunek akcyzy, prowizja i VAT. Bez gwiazdek.' },
+  { icon: 'gavel', title: 'Licytujemy do limitu', text: 'Podpisujemy umowę zlecenia z Twoją ceną maksymalną. Licytujemy w Twoim imieniu i nie przekraczamy ustalonej kwoty.' },
+  { icon: 'truck', title: 'Transport i dokumenty', text: 'Organizujemy transport do Polski i przygotowujemy dokumenty z tłumaczeniami. Ty odbierasz kluczyki.' },
+] as const;
+---
+<section class="section steps" id="jak-to-dziala" aria-labelledby="steps-title">
+  <div class="wrap steps__grid">
+    <div class="steps__head">
+      <p class="eyebrow"><span class="idx">02</span> Jak to działa</p>
+      <h2 id="steps-title" class="steps__title" data-split>Cztery kroki <em>od aukcji do kluczyków.</em></h2>
+      <p class="lead muted" data-reveal>Robimy to, czego nie da się zrobić bez konta handlowego na aukcjach B2B – i pokazujemy każdą złotówkę, zanim cokolwiek podpiszesz.</p>
+    </div>
+    <div class="steps__track" data-steps>
+    <span class="steps__rail" aria-hidden="true"><span class="steps__fill" data-steps-fill></span></span>
+    <ol class="steps__list">
+      {steps.map((s, i) => (
+        <li class="step" data-reveal>
+          <span class="step__num">0{i + 1}</span>
+          <div>
+            <h3><Icon name={s.icon} class="step__icon" />{s.title}</h3>
+            <p>{s.text}</p>
+          </div>
+        </li>
+      ))}
+    </ol>
+    </div>
+  </div>
+</section>
+<style>
+  .steps__grid {
+    display: grid;
+    gap: 56px;
+  }
+  @media (min-width: 980px) {
+    .steps__grid {
+      grid-template-columns: 1fr 1.1fr;
+      gap: 8vw;
+      align-items: start;
+    }
+    .steps__head {
+      position: sticky;
+      top: calc(var(--header-h) + 48px);
+    }
+  }
+  .steps__head {
+    display: grid;
+    gap: 24px;
+  }
+  .steps__title {
+    font-family: var(--serif);
+    font-size: var(--fs-h2);
+    max-width: 12ch;
+  }
+  .steps__title em {
+    color: var(--gold-2);
+  }
+  .lead {
+    font-size: var(--fs-lead);
+    max-width: 42ch;
+  }
+  .steps__track {
+    position: relative;
+  }
+  .steps__list {
+    display: grid;
+    gap: clamp(36px, 6vw, 72px);
+    margin: 0;
+    padding: 0 0 0 clamp(56px, 7vw, 96px);
+    list-style: none;
+  }
+  .steps__rail {
+    position: absolute;
+    top: 8px;
+    bottom: 8px;
+    left: 18px;
+    width: 1px;
+    background: var(--line-2);
+  }
+  .steps__fill {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, var(--gold-2), var(--gold));
+    transform-origin: top;
+    transform: scaleY(0);
+  }
+  .step {
+    position: relative;
+    display: grid;
+    gap: 14px;
+    padding: clamp(24px, 3vw, 36px);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: linear-gradient(160deg, var(--surface) 0%, transparent 100%);
+  }
+  .step__num {
+    position: absolute;
+    left: calc(-1 * clamp(56px, 7vw, 96px) + 1px);
+    top: clamp(24px, 3vw, 36px);
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border: 1px solid var(--gold-3);
+    border-radius: 50%;
+    background: var(--bg);
+    color: var(--gold);
+    font-size: 0.78rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+  .step h3 {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-family: var(--serif);
+    font-size: var(--fs-h3);
+  }
+  .step :global(.step__icon) {
+    width: 26px;
+    height: 26px;
+    color: var(--gold);
+    flex: none;
+  }
+  .step p {
+    color: var(--text-2);
+    max-width: 52ch;
+  }
+</style>
+<script>
+  import gsap from 'gsap';
+  import { ScrollTrigger } from 'gsap/ScrollTrigger';
+  gsap.registerPlugin(ScrollTrigger);
+  const fill = document.querySelector('[data-steps-fill]');
+  const list = document.querySelector('[data-steps]');
+  if (fill && list && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    gsap.to(fill, { scaleY: 1, ease: 'none', scrollTrigger: { trigger: list, start: 'top 70%', end: 'bottom 60%', scrub: 0.6 } });
+  } else if (fill) {
+    (fill as HTMLElement).classList.add('done');
+  }
+</script>

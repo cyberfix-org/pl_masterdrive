@@ -1,0 +1,17 @@
+# HTTPS dla strony. Domena z SITE_DOMAIN (domyślnie masterdrive.eu); rekordy A/AAAA domeny i www
+# muszą wskazywać na serwer, a porty 80 i 443 być otwarte – wtedy Caddy sam pobierze certyfikaty.
+
+www.{$SITE_DOMAIN} {
+	redir https://{$SITE_DOMAIN}{uri} permanent
+}
+
+{$SITE_DOMAIN} {
+	encode zstd gzip
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		-Server
+	}
+	@assets path /_astro/*
+	header @assets Cache-Control "public, max-age=31536000, immutable"
+	reverse_proxy web:4321
+}

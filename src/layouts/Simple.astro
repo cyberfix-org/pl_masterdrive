@@ -1,0 +1,57 @@
+---
+import Base from './Base.astro';
+interface Props { title: string; description: string; noindex?: boolean }
+const { title, description, noindex } = Astro.props;
+---
+<Base title={title} description={description} noindex={noindex}>
+  <section class="simple">
+    <div class="wrap simple__inner">
+      <slot />
+    </div>
+  </section>
+</Base>
+<style>
+  .simple {
+    min-height: 78svh;
+    padding: calc(var(--header-h) + clamp(56px, 9vw, 120px)) 0 clamp(80px, 10vw, 140px);
+    background: radial-gradient(60% 80% at 70% 0%, rgb(201 169 110 / 0.08), transparent 65%);
+  }
+  .simple__inner {
+    max-width: 860px;
+    display: grid;
+    gap: 24px;
+  }
+  .simple__inner :global(h1) {
+    font-family: var(--serif);
+    font-size: var(--fs-h1);
+  }
+  .simple__inner :global(h1 em) {
+    color: var(--gold-2);
+  }
+  .simple__inner :global(h2) {
+    margin-top: 24px;
+    font-family: var(--serif);
+    font-size: var(--fs-h3);
+  }
+  .simple__inner :global(p),
+  .simple__inner :global(li) {
+    color: var(--text-2);
+    max-width: 68ch;
+  }
+  .simple__inner :global(ul) {
+    display: grid;
+    gap: 8px;
+    padding-left: 20px;
+  }
+  .simple__inner :global(a:not(.btn)) {
+    color: var(--text);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .simple__inner :global(.actions) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 8px;
+  }
+</style>

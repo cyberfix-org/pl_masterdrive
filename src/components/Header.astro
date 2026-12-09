@@ -1,0 +1,48 @@
+---
+import Logo from './Logo.astro';
+import Icon from './Icon.astro';
+import { firma } from '../lib/config';
+const path = Astro.url.pathname;
+const links = [
+  { href: '/aukcje', label: 'Aukcje' },
+  { href: '/#jak-to-dziala', label: 'Jak to działa' },
+  { href: '/#powiadomienia', label: 'Powiadomienia' },
+  { href: '/#faq', label: 'Pytania' },
+];
+---
+<header class="site-header" data-header>
+  <div class="wrap">
+    <a class="brand" href="/" aria-label={`${firma.marka} – strona główna`}>
+      <Logo />
+      <span class="brand__word">MasterDrive</span>
+    </a>
+    <nav class="nav" aria-label="Główna">
+      {links.map((l) => <a href={l.href} aria-current={path.startsWith(l.href) && l.href !== '/' && !l.href.includes('#') ? 'page' : undefined}>{l.label}</a>)}
+    </nav>
+    <a class="btn btn--sm header-cta" href="/#powiadomienia"><Icon name="bell" class="arrow" /> Powiadom mnie</a>
+    <button class="menu-btn" popovertarget="menu" aria-label="Otwórz menu"><span><i></i><i></i></span> Menu</button>
+  </div>
+</header>
+<div id="menu" class="mobile-menu" popover>
+  <button class="menu-btn close" popovertarget="menu" popovertargetaction="hide" aria-label="Zamknij menu"><Icon name="close" class="arrow" /></button>
+  <nav aria-label="Menu">
+    <a href="/">Start</a>
+    {links.map((l) => <a href={l.href}>{l.label}</a>)}
+  </nav>
+  <p>{firma.email}<br />{firma.adres}</p>
+</div>
+<script>
+  const header = document.querySelector<HTMLElement>('[data-header]');
+  const menu = document.getElementById('menu');
+  let last = 0;
+  const onScroll = () => {
+    const y = window.scrollY;
+    header?.classList.toggle('is-scrolled', y > 24);
+    header?.classList.toggle('is-hidden', y > 420 && y > last + 4);
+    if (y < last - 4) header?.classList.remove('is-hidden');
+    last = y;
+  };
+  addEventListener('scroll', onScroll, { passive: true });
+  onScroll();
+  menu?.querySelectorAll('nav a').forEach((a) => a.addEventListener('click', () => (menu as any).hidePopover?.()));
+</script>

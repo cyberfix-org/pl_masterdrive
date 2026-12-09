@@ -1,58 +1,108 @@
 ---
-import '../styles/global.css';
-import Cockpit, { type FeaturedCar } from '../components/dashboard/Cockpit.tsx';
-import { brand } from '../components/dashboard/data';
-import { getFeaturedCars } from '../lib/cars';
-import { formatPrice } from '../lib/format';
+import Base from '../layouts/Base.astro';
+import Hero from '../components/Hero.astro';
+import Marquee from '../components/Marquee.astro';
+import CarCard from '../components/CarCard.astro';
+import Steps from '../components/Steps.astro';
+import Why from '../components/Why.astro';
+import Newsletter from '../components/Newsletter.astro';
+import Faq from '../components/Faq.astro';
+import { pytania } from '../lib/faq';
+import Icon from '../components/Icon.astro';
+import { allMakes, endingSoon, recentlyEnded, stats as getStats } from '../lib/cars';
+import { firma, SITE_URL } from '../lib/config';
+import { forma } from '../lib/format';
 
-export const prerender = false;
-
-// „Auto miesiąca" = wyróżnione auto z bazy (jeśli istnieje).
-let featuredCar: FeaturedCar | undefined;
+let stats = null;
+let cars: Awaited<ReturnType<typeof endingSoon>> = [];
+let ended: typeof cars = [];
+let makes: string[] = [];
+let dbError = false;
 try {
-  const cars = await getFeaturedCars(1);
-  if (cars.length) {
-    const c = cars[0];
-    featuredCar = {
-      title: c.model,
-      subtitle: `${c.brand} · ${formatPrice(c.price, c.currency)}`,
-      image: c.images[0] ?? null,
-      href: `/cars/${c.slug}`,
-    };
-  }
-} catch {
-  // baza może być jeszcze pusta — użyjemy domyślnego auta miesiąca
+  [stats, cars, makes] = await Promise.all([getStats(), endingSoon(8), allMakes()]);
+  if (!cars.length) ended = await recentlyEnded(4);
+} catch (e) {
+  dbError = true;
+  console.error('[index]', (e as Error).message);
 }
+const q = Astro.url.searchParams;
+const status = q.get('ok') ? { ok: true, message: q.get('ok')! } : q.get('blad') ? { ok: false, message: q.get('blad')! } : null;
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'AutoDealer',
+    name: firma.marka,
+    url: SITE_URL,
+    email: firma.email,
+    address: { '@type': 'PostalAddress', streetAddress: 'ul. Długa 29', postalCode: '00-238', addressLocality: 'Warszawa', addressCountry: 'PL' },
+    vatID: `PL${firma.nip.replace(/-/g, '')}`,
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: pytania.map((p) => ({ '@type': 'Question', name: p.q, acceptedAnswer: { '@type': 'Answer', text: p.a } })),
+  },
+];
+if (dbError) Astro.response.status = 503;
 ---
+<Base
+  title="MasterDrive – auta z europejskich aukcji z pełną kalkulacją"
+  description="Auta z aukcji flotowych i leasingowych w Danii, Austrii i Niemczech. Licytujemy do Twojego limitu, przywozimy do Polski, a pełną kalkulację kosztów dostajesz w PDF."
+  jsonLd={jsonLd}
+>
+  <Hero stats={stats} />
+  <Marquee items={stats?.marki ?? []} />
 
-<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <title>{brand.name} — Where passion takes the wheel</title>
-    <meta name="description" content="MasterDrive — salon ekskluzywnych samochodów. Bezpieczne przechowywanie, serwis na żądanie i oferta aut premium." />
-    <meta name="theme-color" content="#0a0a0b" />
-    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Sora:wght@600;700;800&display=swap"
-      rel="stylesheet"
-    />
-  </head>
-  <body class="cockpit-body">
-    <Cockpit client:load featuredCar={featuredCar} />
-  </body>
-</html>
+  <section class="section live" id="aukcje" aria-labelledby="live-title">
+    <div class="wrap">
+      <div class="section-head section-head--split">
+        <div class="section-head">
+          <p class="eyebrow"><span class="idx">01</span> Aukcje na żywo</p>
+          <h2 id="live-title" data-split>{cars.length ? <>Kończą się <em>najwcześniej.</em></> : <>Nowe aukcje <em>już wkrótce.</em></>}</h2>
+        </div>
+        <div class="live__aside" data-reveal>
+          <p class="lead">
+            {cars.length
+              ? 'Ceny to aktualne oferty z aukcji. Pełny koszt z dostawą do Polski policzymy w ofercie PDF dla wybranego auta.'
+              : 'Aktualizujemy aukcje codziennie rano. Zapisz się na powiadomienia o modelu, a nowe auta trafią do Ciebie jako gotowa oferta.'}
+          </p>
+          {stats && stats.live > 0 && (
+            <a class="btn" href="/aukcje">Wszystkie aukcje · {stats.live} {forma(stats.live, 'auto', 'auta', 'aut')} <Icon name="arrow" class="arrow" /></a>
+          )}
+        </div>
+      </div>
+      {dbError && <p class="notice notice--error">Nie możemy teraz wczytać aukcji. Spróbuj ponownie za chwilę.</p>}
+      {cars.length > 0 && (
+        <div class="grid-cars" data-stagger>
+          {cars.map((car, i) => <CarCard car={car} eager={i < 2} />)}
+        </div>
+      )}
+      {!cars.length && ended.length > 0 && (
+        <>
+          <p class="eyebrow eyebrow--plain ended-label">Ostatnio zakończone</p>
+          <div class="grid-cars" data-stagger>{ended.map((car) => <CarCard car={car} />)}</div>
+        </>
+      )}
+    </div>
+  </section>
 
-<style is:global>
-  html,
-  body.cockpit-body {
-    height: 100%;
-    margin: 0;
-    overflow: hidden;
-    background: #0a0a0b;
-    overscroll-behavior: none;
+  <Steps />
+  <Why />
+  <Newsletter makes={makes} status={status} />
+  <Faq />
+</Base>
+<style>
+  .live__aside {
+    display: grid;
+    gap: 24px;
+    justify-items: start;
+  }
+  .lead {
+    color: var(--text-2);
+    font-size: var(--fs-lead);
+    max-width: 46ch;
+  }
+  .ended-label {
+    margin-bottom: 20px;
   }
 </style>

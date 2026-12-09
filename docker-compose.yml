@@ -1,38 +1,67 @@
+# MasterDrive – strona na serwerze (albo tymczasowo na tym Macu).
+#
+#   web    strona (Astro, port 4321 tylko lokalnie); czyta aukcje z bazy scrapera i zdjęcia z jego
+#          katalogu output (tylko do odczytu)
+#   caddy  HTTPS dla masterdrive.eu (certyfikaty Let's Encrypt same się odnawiają) – profil
+#          "publiczna", włączasz go na serwerze z publicznym IP i rekordami DNS domeny
+#
+#   docker compose up -d --build                         sama strona: http://127.0.0.1:4321
+#   docker compose --profile publiczna up -d --build     strona + HTTPS na 80/443
+#
+# Baza: kontener "db" z docker-compose.yml scrapera (pl_autorola_scraper). Strona dołącza do jego sieci
+# (DB_NETWORK), więc w DATABASE_URL hostem jest "db". Ustawienia w .env (wzór: .env.example).
+
+name: masterdrive
+
 services:
-  masterdrive:
-    build:
-      context: .
-      dockerfile: Dockerfile
-    container_name: masterdrive
+  web:
+    build: .
+    image: masterdrive-web:${WEB_TAG:-latest}
     restart: unless-stopped
-    ports:
-      - "${APP_PORT:-4321}:4321"
     environment:
-      # --- Aplikacja ---
-      NODE_ENV: production
-      HOST: 0.0.0.0
-      PORT: 4321
-      PUBLIC_SITE_URL: ${PUBLIC_SITE_URL:-http://localhost:4321}
-      PUBLIC_SITE_NAME: ${PUBLIC_SITE_NAME:-MasterDrive}
-      # --- Baza danych (plik SQLite na wolumenie) ---
-      DATABASE_URL: file:/app/data/masterdrive.db
-      # --- Bezpieczeństwo / sesje (USTAW WŁASNY SEKRET!) ---
-      AUTH_SECRET: ${AUTH_SECRET:?Ustaw AUTH_SECRET w pliku .env}
-      TOTP_ISSUER: ${TOTP_ISSUER:-MasterDrive CMS}
-      # --- Motyw (opcjonalnie) ---
-      PUBLIC_ACCENT_COLOR: ${PUBLIC_ACCENT_COLOR:-#d4ff3a}
+      DATABASE_URL: ${DATABASE_URL:?ustaw DATABASE_URL – połączenie z bazą aukcji, np. postgres://masterdrive_web:haslo@db:5432/autorola}
+      SITE_URL: ${SITE_URL:-https://masterdrive.eu}
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-}
+      TRUST_PROXY: "1"
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-465}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_FROM: ${SMTP_FROM:-kontakt@masterdrive.eu}
+      FIRMA_PODMIOT: ${FIRMA_PODMIOT:-MasterDrive}
+      FIRMA_TELEFON: ${FIRMA_TELEFON:-}
     volumes:
-      # Trwałe dane bazy
-      - masterdrive_data:/app/data
-      # Trwałe zdjęcia wgrywane do panelu
-      - masterdrive_uploads:/app/dist/client/uploads
-    healthcheck:
-      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4321/').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
-      interval: 30s
-      timeout: 5s
-      retries: 5
-      start_period: 15s
+      - ${PHOTOS_DIR:?ustaw PHOTOS_DIR – katalog output scrapera ze zdjęciami aut}:/photos:ro
+      - photo-cache:/cache
+    ports:
+      - "127.0.0.1:${WEB_PORT:-4321}:4321"
+    networks: [default, baza]
+    init: true
+
+  caddy:
+    image: caddy:2.11-alpine
+    profiles: ["publiczna"]
+    restart: unless-stopped
+    environment:
+      SITE_DOMAIN: ${SITE_DOMAIN:-masterdrive.eu}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      web:
+        condition: service_healthy
+
+networks:
+  baza:
+    external: true
+    name: ${DB_NETWORK:-pl_autorola_scraper_default}
 
 volumes:
-  masterdrive_data:
-  masterdrive_uploads:
+  photo-cache:
+  caddy-data:
+  caddy-config:

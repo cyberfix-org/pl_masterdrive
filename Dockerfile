@@ -1,39 +1,26 @@
-# ---------- Etap 1: build ----------
-FROM node:22-slim AS build
+# MasterDrive – strona (Astro SSR, Node). Obraz budowany przez workflow „Wdrożenie strony” albo:
+#   docker compose build web
+
+FROM node:24-bookworm-slim AS build
 WORKDIR /app
-
-# Zależności (cache warstwy)
-COPY package.json package-lock.json* ./
-RUN npm install
-
-# Kod źródłowy + build
+COPY package.json package-lock.json ./
+RUN npm ci --no-audit --no-fund
 COPY . .
-ENV DEPLOY_TARGET=node
-RUN npm run build
+RUN npm run build && npm prune --omit=dev
 
-# Usuń devDependencies, zostaw tylko produkcyjne
-RUN npm prune --omit=dev
-
-# ---------- Etap 2: runtime ----------
-FROM node:22-slim AS runtime
+FROM node:24-bookworm-slim
+ENV NODE_ENV=production \
+    HOST=0.0.0.0 \
+    PORT=4321 \
+    PHOTOS_DIR=/photos \
+    PHOTO_CACHE_DIR=/cache
 WORKDIR /app
-ENV NODE_ENV=production
-ENV HOST=0.0.0.0
-ENV PORT=4321
-ENV DATABASE_URL=file:/app/data/masterdrive.db
-
-# Skopiuj zbudowaną aplikację i zależności
-COPY --from=build /app/node_modules ./node_modules
-COPY --from=build /app/dist ./dist
-COPY --from=build /app/package.json ./package.json
-COPY --from=build /app/scripts ./scripts
-
-# Katalog na bazę (montowany jako wolumen) i uploady
-RUN mkdir -p /app/data /app/dist/client/uploads
-
-COPY docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
-RUN chmod +x /usr/local/bin/docker-entrypoint.sh
-
+COPY --from=build --chown=node:node /app/node_modules ./node_modules
+COPY --from=build --chown=node:node /app/dist ./dist
+COPY --from=build --chown=node:node /app/package.json ./package.json
+RUN mkdir -p /cache && chown node:node /cache
+USER node
 EXPOSE 4321
-ENTRYPOINT ["docker-entrypoint.sh"]
-CMD ["node", "./dist/server/entry.mjs"]
+HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
+  CMD node -e "fetch('http://127.0.0.1:4321/api/zdrowie').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+CMD ["node", "dist/server/entry.mjs"]

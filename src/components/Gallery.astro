@@ -1,0 +1,200 @@
+---
+import Icon from './Icon.astro';
+interface Props { id: number; photos: string[]; name: string }
+const { id, photos, name } = Astro.props;
+const src = (f: string, w: number) => `/foto/${id}/${f}?w=${w}`;
+const first = photos[0];
+---
+<div class="gallery" data-gallery data-id={id} data-photos={JSON.stringify(photos)}>
+  <div class="gallery__stage">
+    {first ? (
+      <img
+        class="gallery__main"
+        data-main
+        src={src(first, 1200)}
+        srcset={`${src(first, 800)} 800w, ${src(first, 1200)} 1200w, ${src(first, 1600)} 1600w`}
+        sizes="(min-width: 1100px) 60vw, 100vw"
+        alt={`${name} – zdjęcie 1`}
+        width="1200"
+        height="800"
+        fetchpriority="high"
+      />
+    ) : <div class="gallery__empty">Brak zdjęć</div>}
+    {photos.length > 1 && (
+      <>
+        <button class="gallery__nav gallery__nav--prev" data-prev aria-label="Poprzednie zdjęcie"><Icon name="left" /></button>
+        <button class="gallery__nav gallery__nav--next" data-next aria-label="Następne zdjęcie"><Icon name="right" /></button>
+        <div class="gallery__meta">
+          <span class="chip num"><span data-index>1</span>&nbsp;/&nbsp;{photos.length}</span>
+          <button class="chip gallery__all" data-open><Icon name="expand" /> Wszystkie zdjęcia</button>
+        </div>
+      </>
+    )}
+  </div>
+  {photos.length > 1 && (
+    <div class="gallery__thumbs" data-thumbs role="list">
+      {photos.slice(0, 24).map((f, i) => (
+        <button class="thumb" role="listitem" data-thumb={i} aria-label={`Zdjęcie ${i + 1}`} aria-current={i === 0 ? 'true' : undefined}>
+          <img src={src(f, 480)} alt="" loading="lazy" decoding="async" width="160" height="107" />
+        </button>
+      ))}
+      {photos.length > 24 && <button class="thumb thumb--more" data-open>+{photos.length - 24}</button>}
+    </div>
+  )}
+  <dialog class="lightbox" data-lightbox aria-label={`Zdjęcia: ${name}`}>
+    <div class="lightbox__bar">
+      <span class="num"><span data-lb-index>1</span> / {photos.length}</span>
+      <button class="menu-btn" data-close aria-label="Zamknij"><Icon name="close" class="arrow" /></button>
+    </div>
+    <img class="lightbox__img" data-lb-img alt="" />
+    <button class="gallery__nav gallery__nav--prev" data-lb-prev aria-label="Poprzednie zdjęcie"><Icon name="left" /></button>
+    <button class="gallery__nav gallery__nav--next" data-lb-next aria-label="Następne zdjęcie"><Icon name="right" /></button>
+  </dialog>
+</div>
+<style>
+  .gallery {
+    display: grid;
+    gap: 12px;
+    min-width: 0;
+  }
+  .gallery__stage {
+    position: relative;
+    aspect-ratio: 3 / 2;
+    border-radius: var(--radius);
+    overflow: hidden;
+    background: var(--surface-2);
+  }
+  .gallery__main {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: opacity 0.35s var(--ease);
+  }
+  .gallery__main.is-loading {
+    opacity: 0.35;
+  }
+  .gallery__empty {
+    display: grid;
+    place-items: center;
+    height: 100%;
+    color: var(--text-3);
+  }
+  .gallery__nav {
+    position: absolute;
+    top: 50%;
+    display: grid;
+    place-items: center;
+    width: 52px;
+    height: 52px;
+    border: 1px solid var(--line-2);
+    border-radius: 50%;
+    background: rgb(7 8 10 / 0.55);
+    backdrop-filter: blur(10px);
+    color: var(--text);
+    transform: translateY(-50%);
+    transition: background 0.3s, border-color 0.3s;
+  }
+  .gallery__nav:hover {
+    background: rgb(7 8 10 / 0.85);
+    border-color: var(--gold);
+  }
+  .gallery__nav :global(svg) {
+    width: 22px;
+    height: 22px;
+  }
+  .gallery__nav--prev {
+    left: 16px;
+  }
+  .gallery__nav--next {
+    right: 16px;
+  }
+  .gallery__meta {
+    position: absolute;
+    left: 16px;
+    right: 16px;
+    bottom: 16px;
+    display: flex;
+    justify-content: space-between;
+  }
+  .gallery__all {
+    color: var(--text);
+  }
+  .gallery__all :global(svg) {
+    width: 14px;
+    height: 14px;
+  }
+  .gallery__thumbs {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    padding-bottom: 6px;
+    scrollbar-width: thin;
+    scrollbar-color: var(--line-2) transparent;
+  }
+  .thumb {
+    flex: none;
+    width: 112px;
+    aspect-ratio: 3 / 2;
+    padding: 0;
+    border: 1px solid transparent;
+    border-radius: 10px;
+    overflow: hidden;
+    background: var(--surface-2);
+    opacity: 0.55;
+    transition: opacity 0.3s, border-color 0.3s;
+  }
+  .thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .thumb:hover,
+  .thumb[aria-current='true'] {
+    opacity: 1;
+  }
+  .thumb[aria-current='true'] {
+    border-color: var(--gold);
+  }
+  .thumb--more {
+    display: grid;
+    place-items: center;
+    font-weight: 700;
+    opacity: 0.9;
+    border-color: var(--line-2);
+  }
+  .lightbox {
+    width: 100vw;
+    height: 100dvh;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: rgb(5 5 6 / 0.97);
+    color: var(--text);
+  }
+  .lightbox[open] {
+    display: grid;
+    place-items: center;
+  }
+  .lightbox::backdrop {
+    background: rgb(0 0 0 / 0.8);
+  }
+  .lightbox__bar {
+    position: absolute;
+    inset: 16px 16px auto;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    z-index: 2;
+  }
+  .lightbox__img {
+    max-width: min(96vw, 1800px);
+    max-height: 86dvh;
+    object-fit: contain;
+    border-radius: 8px;
+  }
+</style>
+<script>
+  import '../scripts/gallery';
+</script>

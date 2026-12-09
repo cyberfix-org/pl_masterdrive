@@ -1,0 +1,216 @@
+---
+import Icon from './Icon.astro';
+import { ZGODA_POWIADOMIENIA } from '../lib/config';
+interface Props { makes: string[]; marka?: string; model?: string; status?: { ok: boolean; message: string } | null }
+const { makes, marka = '', model = '', status } = Astro.props;
+const rok = new Date().getFullYear();
+---
+<section class="section news" id="powiadomienia" aria-labelledby="news-title">
+  <div class="news__glow" aria-hidden="true"></div>
+  <div class="wrap news__grid">
+    <div class="news__intro">
+      <p class="eyebrow"><span class="idx">04</span> Powiadomienia o modelu</p>
+      <h2 id="news-title" class="news__title" data-split>Powiedz, czego szukasz. <em>Resztą zajmiemy się my.</em></h2>
+      <p class="news__lead" data-reveal>
+        Zapisz się na konkretny model. Gdy pojawi się na aukcji, wyślemy Ci ofertę PDF z pełną kalkulacją kosztów –
+        najwyżej raz dziennie, tylko z nowymi autami.
+      </p>
+      <ul class="news__points" data-stagger>
+        <li><Icon name="check" /> Oferta PDF z ceną, opłatami, transportem, akcyzą i VAT</li>
+        <li><Icon name="check" /> Tylko auta pasujące do marki, modelu, rocznika i budżetu</li>
+        <li><Icon name="check" /> Wypisujesz się jednym kliknięciem z każdej wiadomości</li>
+      </ul>
+      <div class="matches" data-matches aria-live="polite" hidden>
+        <p class="matches__head"><span data-matches-count>0</span> pasujących aut na aukcjach teraz</p>
+        <div class="matches__list" data-matches-list></div>
+      </div>
+    </div>
+
+    <form class="news__form" method="post" action="/api/subskrypcja" data-ajax data-models data-matches-form novalidate>
+      <div class="field">
+        <label for="n-email">E-mail</label>
+        <input class="input" id="n-email" name="email" type="email" autocomplete="email" inputmode="email" placeholder="jan@firma.pl" required />
+      </div>
+      <div class="row">
+        <div class="field">
+          <label for="n-marka">Marka</label>
+          <select class="select" id="n-marka" name="marka" required>
+            <option value="">Wybierz markę</option>
+            {makes.map((m) => <option value={m} selected={m.toLowerCase() === marka.toLowerCase()}>{m}</option>)}
+          </select>
+        </div>
+        <div class="field">
+          <label for="n-model">Model <span class="opt">(opcjonalnie)</span></label>
+          <input class="input" id="n-model" name="model" list="n-modele" placeholder="Wszystkie modele" value={model} autocomplete="off" maxlength="60" />
+          <datalist id="n-modele" data-models-list></datalist>
+        </div>
+      </div>
+      <div class="row row--3">
+        <div class="field">
+          <label for="n-od">Rocznik od</label>
+          <input class="input" id="n-od" name="od" type="number" inputmode="numeric" min="1990" max={rok + 1} placeholder="np. 2019" />
+        </div>
+        <div class="field">
+          <label for="n-do">Rocznik do</label>
+          <input class="input" id="n-do" name="do" type="number" inputmode="numeric" min="1990" max={rok + 1} placeholder={String(rok)} />
+        </div>
+        <div class="field">
+          <label for="n-cena">Budżet do (zł)</label>
+          <input class="input" id="n-cena" name="cena" type="number" inputmode="numeric" min="1000" step="1000" placeholder="np. 90000" />
+        </div>
+      </div>
+      <label class="check">
+        <input type="checkbox" name="zgoda" required />
+        <span>{ZGODA_POWIADOMIENIA} <a href="/polityka-prywatnosci">Polityka prywatności</a>.</span>
+      </label>
+      <div class="hp" aria-hidden="true">
+        <label>Strona www <input name="strona_www" tabindex="-1" autocomplete="off" /></label>
+      </div>
+      <input type="hidden" name="t" value="" data-time />
+      <input type="hidden" name="powrot" value="/#powiadomienia" />
+      <button class="btn btn--gold btn--block" type="submit" data-magnetic>Zapisz mnie na powiadomienia <Icon name="arrow" class="arrow" /></button>
+      <p class:list={['form-status']} data-status role="status" data-state={status ? (status.ok ? 'ok' : 'error') : undefined}>{status?.message}</p>
+    </form>
+  </div>
+</section>
+<style>
+  .news {
+    overflow: hidden;
+    border-top: 1px solid var(--line);
+  }
+  .news__glow {
+    position: absolute;
+    left: 50%;
+    top: 10%;
+    width: min(1100px, 120vw);
+    aspect-ratio: 1;
+    transform: translateX(-30%);
+    background: radial-gradient(circle, rgb(201 169 110 / 0.1) 0%, transparent 60%);
+    pointer-events: none;
+  }
+  .news__grid {
+    position: relative;
+    display: grid;
+    gap: 56px;
+  }
+  @media (min-width: 1020px) {
+    .news__grid {
+      grid-template-columns: 1fr 1fr;
+      gap: 7vw;
+      align-items: start;
+    }
+  }
+  .news__intro {
+    display: grid;
+    gap: 26px;
+  }
+  .news__title {
+    font-family: var(--serif);
+    font-size: var(--fs-h2);
+    max-width: 13ch;
+  }
+  .news__title em {
+    color: var(--gold-2);
+  }
+  .news__lead {
+    color: var(--text-2);
+    font-size: var(--fs-lead);
+    max-width: 46ch;
+  }
+  .news__points {
+    display: grid;
+    gap: 12px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .news__points li {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    color: var(--text-2);
+  }
+  .news__points :global(svg) {
+    width: 18px;
+    height: 18px;
+    color: var(--gold);
+    flex: none;
+  }
+  .news__form {
+    position: relative;
+    display: grid;
+    gap: 20px;
+    padding: clamp(24px, 3.4vw, 44px);
+    border: 1px solid var(--line-2);
+    border-radius: calc(var(--radius) + 6px);
+    background: linear-gradient(170deg, rgb(21 24 29 / 0.92), rgb(11 12 15 / 0.92));
+    box-shadow: 0 40px 80px -40px rgb(0 0 0 / 0.9), inset 0 1px 0 rgb(255 255 255 / 0.04);
+  }
+  .row {
+    display: grid;
+    gap: 16px;
+  }
+  @media (min-width: 560px) {
+    .row {
+      grid-template-columns: 1fr 1fr;
+    }
+    .row--3 {
+      grid-template-columns: 1fr 1fr 1.2fr;
+    }
+  }
+  .opt {
+    text-transform: none;
+    letter-spacing: 0;
+    font-weight: 400;
+  }
+  .matches {
+    padding: 18px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: rgb(236 232 225 / 0.02);
+  }
+  .matches__head {
+    margin-bottom: 12px;
+    font-size: 0.85rem;
+    color: var(--text-2);
+  }
+  .matches__head span {
+    color: var(--gold);
+    font-weight: 700;
+  }
+  .matches__list {
+    display: grid;
+    gap: 8px;
+  }
+  .matches__list :global(a) {
+    display: grid;
+    grid-template-columns: 64px 1fr auto;
+    gap: 14px;
+    align-items: center;
+    padding: 6px;
+    border-radius: 12px;
+    transition: background 0.3s;
+  }
+  .matches__list :global(a:hover) {
+    background: rgb(236 232 225 / 0.04);
+  }
+  .matches__list :global(img) {
+    width: 64px;
+    height: 46px;
+    object-fit: cover;
+    border-radius: 8px;
+    background: var(--surface-2);
+  }
+  .matches__list :global(.m-name) {
+    font-family: var(--serif);
+    font-size: 1.15rem;
+  }
+  .matches__list :global(.m-price) {
+    font-variant-numeric: tabular-nums;
+    color: var(--text-2);
+    font-size: 0.9rem;
+  }
+</style>
+<script>
+  import '../scripts/forms';
+</script>

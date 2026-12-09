@@ -1,0 +1,14 @@
+---
+interface Props { items: string[] }
+const items = Astro.props.items.length ? Astro.props.items : ['Audi', 'BMW', 'Mercedes-Benz', 'Porsche', 'Volvo', 'Volkswagen', 'Ford', 'Polestar'];
+const group = items.length < 8 ? [...items, ...items] : items;
+---
+<div class="marquee" aria-label="Marki na aukcjach">
+  <div class="marquee__track">
+    {[0, 1].map((k) => (
+      <div class="marquee__group" aria-hidden={k === 1 ? 'true' : undefined}>
+        {group.map((m) => <a class="marquee__item" href={`/aukcje?marka=${encodeURIComponent(m)}`} tabindex={k === 1 ? -1 : undefined}>{m}</a>)}
+      </div>
+    ))}
+  </div>
+</div>
