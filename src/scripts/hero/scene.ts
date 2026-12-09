@@ -2,8 +2,6 @@ import {
   AddEquation,
   CustomBlending,
   OneFactor,
-  SrcAlphaFactor,
-  ZeroFactor,
   BufferAttribute,
   BufferGeometry,
   Group,
@@ -152,7 +150,14 @@ void main() {
   gl_PointSize = min(sz * uSize * uPixelRatio / -mv.z, 48.0);
 }`;
 
+// Światło jako piksel premultiplied: alfa = najjaśniejszy kanał (patrz komentarz przy `glow` niżej).
+const GLOW_FN = /* glsl */ `
+vec4 glow(vec3 c) {
+  return vec4(c, max(c.r, max(c.g, c.b)));
+}`;
+
 const FRAG = /* glsl */ `
+${GLOW_FN}
 varying vec3 vColor;
 varying float vAlpha;
 void main() {
@@ -161,7 +166,7 @@ void main() {
   float a = smoothstep(0.5, 0.0, d);
   a = a * a * vAlpha;
   if (a < 0.004) discard;
-  gl_FragColor = vec4(vColor, a);
+  gl_FragColor = glow(vColor * a);
 }`;
 
 const FLOOR_VERT = /* glsl */ `
@@ -172,6 +177,7 @@ void main() {
 }`;
 
 const FLOOR_FRAG = /* glsl */ `
+${GLOW_FN}
 uniform float uOpacity;
 uniform float uSweep;
 varying vec3 vPos;
@@ -183,7 +189,7 @@ void main() {
   float grid = (1.0 - min(min(g.x, g.y), 1.0)) * 0.05 * exp(-d * 0.35);
   float sweep = exp(-pow((p.x - uSweep) / 0.6, 2.0)) * exp(-d * d * 0.4) * 0.07;
   vec3 col = vec3(0.86, 0.72, 0.48) * pool + vec3(0.8, 0.78, 0.74) * grid + vec3(1.0, 0.92, 0.8) * sweep;
-  gl_FragColor = vec4(col, 1.0) * uOpacity;
+  gl_FragColor = glow(col * uOpacity * uOpacity);
 }`;
 
 export interface HeroHandle {
@@ -230,17 +236,19 @@ export async function startHero(host: HTMLElement): Promise<HeroHandle> {
     uMouseStrength: { value: 0 },
     uMirror: { value: 0 },
   };
-  // Mieszanie addytywne bez zapisu kanału alfa: płótno zostaje przezroczyste, a światło dodaje się
-  // do tła strony (zwykłe AdditiveBlending zaciemniałoby tło pod podłogą).
+  // Światło dodawane do płótna (ONE, ONE) w postaci premultiplied: shader podaje kolor już pomnożony
+  // przez krycie, a alfę równą najjaśniejszemu kanałowi (glow() w GLOW_FN). Dzięki temu rgb <= alfa
+  // – Safari pokazuje takie piksele (pikseli z alfą 0 nie rysuje wcale), a ciemne miejsca mają
+  // prawie zerową alfę, więc podłoga nie zaciemnia tła strony.
   const glow = {
     transparent: true,
     depthWrite: false,
     depthTest: false,
     blending: CustomBlending,
     blendEquation: AddEquation,
-    blendSrc: SrcAlphaFactor,
+    blendSrc: OneFactor,
     blendDst: OneFactor,
-    blendSrcAlpha: ZeroFactor,
+    blendSrcAlpha: OneFactor,
     blendDstAlpha: OneFactor,
   } as const;
   const material = new ShaderMaterial({ uniforms, vertexShader: VERT, fragmentShader: FRAG, ...glow });
