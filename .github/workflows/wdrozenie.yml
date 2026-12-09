@@ -16,10 +16,6 @@ on:
         type: boolean
         default: false
 
-concurrency:
-  group: wdrozenie-strony
-  cancel-in-progress: false
-
 permissions:
   contents: read
 
@@ -33,6 +29,11 @@ jobs:
     # wdrażamy tylko domyślną gałąź (inne gałęzie: same testy)
     if: github.event_name == 'workflow_dispatch' || github.ref_name == github.event.repository.default_branch
     runs-on: ${{ fromJSON(vars.RUNS_ON || '["self-hosted","masterdrive"]') }}
+    # jedno wdrożenie naraz – blokada tylko na tym zadaniu, żeby testy kolejnych pushy ruszały od razu,
+    # nawet gdy wdrożenie czeka na runner; z oczekujących zostaje najnowsze
+    concurrency:
+      group: wdrozenie-strony-produkcja
+      cancel-in-progress: false
     timeout-minutes: 30
     environment: produkcja
     env:
