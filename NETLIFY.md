@@ -110,7 +110,8 @@ docker compose build
 docker compose run --rm serwis node .serwis/serwis.js publikuj
 ```
 
-- **Pierwszy raz trwa długo** (ok. pół godziny przeliczania zdjęć + wysyłka ok. 2 GB). Pomniejszone zdjęcia
+- **Pierwszy raz trwa dłużej** (kilkanaście minut przeliczania zdjęć + wysyłka ok. 1 GB – przy 217 autach
+  było to ok. 17 tys. plików). Pomniejszone zdjęcia
   zostają w wolumenie Dockera, a Netlify przyjmuje tylko pliki, których jeszcze nie ma – kolejne publikacje
   trwają kilka minut.
 - Na końcu zobaczysz `[publikacja] gotowe … https://NAZWA.netlify.app`. Otwórz ten adres i sprawdź listę
