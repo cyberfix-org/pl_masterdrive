@@ -3,25 +3,24 @@ import Base from '../../layouts/Base.astro';
 import Gallery from '../../components/Gallery.astro';
 import CarCard from '../../components/CarCard.astro';
 import Icon from '../../components/Icon.astro';
-import { getCar, similarCars, type CarDetail } from '../../lib/cars';
+import type { GetStaticPaths } from 'astro';
+import { carsToPublish, getCar, similarCars, type CarDetail } from '../../lib/cars';
+import { fotoOg } from '../../lib/foto';
 import { INFO_OFERTA, SITE_URL } from '../../lib/config';
 import { dataGodzina, liczba, pozostalo, zl } from '../../lib/format';
 
-const id = Number((Astro.params.slug || '').split('-')[0]);
-if (!Number.isSafeInteger(id) || id <= 0) return new Response(null, { status: 404 });
-let car: CarDetail | null = null;
-try {
-  car = await getCar(id);
-} catch (e) {
-  console.error('[auto]', (e as Error).message);
-  return new Response('Nie możemy teraz wczytać aukcji. Spróbuj ponownie za chwilę.', { status: 503 });
-}
-if (!car) return Astro.rewrite('/404');
-if (Astro.url.pathname !== car.href) return Astro.redirect(car.href, 301);
-const similar = await similarCars(car, 4).catch(() => []);
+export const getStaticPaths = (async () => {
+  const out = [];
+  for (const id of await carsToPublish()) {
+    const car = await getCar(id);
+    if (car) out.push({ params: { slug: car.href.slice('/aukcje/'.length) }, props: { car } });
+  }
+  return out;
+}) satisfies GetStaticPaths;
 
-const q = Astro.url.searchParams;
-const status = q.get('ok') ? { ok: true, message: q.get('ok')! } : q.get('blad') ? { ok: false, message: q.get('blad')! } : null;
+const { car } = Astro.props as { car: CarDetail };
+const similar = await similarCars(car, 4);
+const koniec = car.endsAt?.toISOString();
 
 const kluczowe = [
   { icon: 'calendar', k: 'Pierwsza rejestracja', v: car.firstRegistration ? car.firstRegistration.slice(0, 7).split('-').reverse().join('/') : car.year },
@@ -39,7 +38,7 @@ const kluczowe = [
 const ocenaKolejnosc = (o: string) => (/wymian/i.test(o) ? 0 : /napraw|farb/i.test(o) ? 1 : /szybko/i.test(o) ? 2 : 3);
 const damages = [...car.damages].sort((a, b) => ocenaKolejnosc(a.ocena) - ocenaKolejnosc(b.ocena));
 const name = `${car.name}${car.trim ? ' ' + car.trim : ''}`;
-const cover = car.photos[0] ? `/foto/${car.id}/${car.photos[0]}?w=1200&f=jpg` : undefined;
+const cover = car.photos[0] ? fotoOg(car.id, car.photos[0]) : undefined;
 const jsonLd = {
   '@context': 'https://schema.org',
   '@type': 'Car',
@@ -68,6 +67,9 @@ const jsonLd = {
       <span aria-current="page">{car.model}</span>
     </nav>
 
+    {car.live && koniec && (
+      <p class="notice ended" data-po-koncu={koniec} hidden>Ta aukcja właśnie się zakończyła – wynik pokażemy po najbliższej aktualizacji. Zapisz się na powiadomienia o {car.name} – wyślemy ofertę, gdy pojawi się kolejne.</p>
+    )}
     {!car.live && (
       <p class="notice ended">Ta aukcja jest już zakończona. Zapisz się na powiadomienia o {car.name} – wyślemy ofertę, gdy pojawi się kolejne.</p>
     )}
@@ -100,7 +102,7 @@ const jsonLd = {
         </div>
 
         <div class="panel__cta">
-          {car.live && <a class="btn btn--gold btn--block" href="#oferta" data-magnetic><Icon name="doc" class="arrow" /> Otrzymaj ofertę PDF</a>}
+          {car.live && <a class="btn btn--gold btn--block" href="#oferta" data-do-konca={koniec} data-magnetic><Icon name="doc" class="arrow" /> Otrzymaj ofertę PDF</a>}
           <a class="btn btn--block" href={`/aukcje?marka=${encodeURIComponent(car.brand)}&model=${encodeURIComponent(car.model)}#powiadomienia`}><Icon name="bell" class="arrow" /> Powiadamiaj o {car.model || car.brand}</a>
         </div>
         <p class="panel__note">Cena to {car.price.kind === 'kup-teraz' ? 'cena „Kup teraz”' : car.price.kind === 'oferta' ? 'najwyższa oferta na aukcji' : 'cena wywoławcza'} w chwili ostatniej aktualizacji, bez opłat aukcyjnych, transportu, akcyzy i prowizji – te pozycje policzymy w ofercie.</p>
@@ -167,15 +169,27 @@ const jsonLd = {
     )}
 
     {car.live && (
-      <section class="block offer" id="oferta" aria-labelledby="oferta-title">
+      <section class="block offer" id="oferta" aria-labelledby="oferta-title" data-do-konca={koniec}>
         <div class="offer__intro">
           <p class="eyebrow">Oferta PDF</p>
           <h2 id="oferta-title" class="offer__title">Pełna kalkulacja <em>dla tego auta.</em></h2>
           <p class="muted">Wyślemy PDF z aktualną ceną, opłatami aukcyjnymi, transportem do Polski, szacunkiem akcyzy, naszą prowizją i VAT. Zwykle w kilka minut.</p>
         </div>
-        <form class="offer__form" method="post" action="/api/oferta" data-ajax novalidate>
+        <form
+          class="offer__form"
+          name="oferta"
+          method="post"
+          action="/dziekujemy"
+          data-netlify="true"
+          netlify-honeypot="strona_www"
+          data-ajax
+          data-ok="Przygotowujemy ofertę. PDF z pełną kalkulacją trafi na Twój e-mail w ciągu kilku minut."
+          data-ok-powiadomienia={`Za chwilę dostaniesz też e-mail z linkiem do potwierdzenia powiadomień o ${car.name}.`}
+          novalidate
+        >
+          <input type="hidden" name="form-name" value="oferta" />
           <input type="hidden" name="lot" value={car.id} />
-          <input type="hidden" name="powrot" value={car.href} />
+          <input type="hidden" name="auto" value={`${name} ${car.year ?? ''}`.trim()} />
           <input type="hidden" name="t" value="" data-time />
           <div class="row">
             <div class="field">
@@ -197,7 +211,7 @@ const jsonLd = {
           </label>
           <div class="hp" aria-hidden="true"><label>Strona www <input name="strona_www" tabindex="-1" autocomplete="off" /></label></div>
           <button class="btn btn--gold btn--block" type="submit">Wyślij mi ofertę PDF <Icon name="arrow" class="arrow" /></button>
-          <p class="form-status" data-status role="status" data-state={status ? (status.ok ? 'ok' : 'error') : undefined}>{status?.message}</p>
+          <p class="form-status" data-status role="status"></p>
           <p class="muted tiny">{INFO_OFERTA} <a href="/polityka-prywatnosci">Polityka prywatności</a>.</p>
         </form>
       </section>

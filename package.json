@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "version": "2.0.0",
-  "description": "MasterDrive – auta z europejskich aukcji: strona z aukcjami z bazy scrapera, powiadomieniami o modelach i ofertami PDF.",
+  "description": "MasterDrive – auta z europejskich aukcji: statyczna strona na Netlify budowana z bazy scrapera, powiadomienia o modelach i oferty PDF.",
   "engines": {
     "node": ">=22.23.4"
   },
@@ -11,14 +11,16 @@
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
-    "start": "node ./dist/server/entry.mjs",
     "check": "astro check",
     "test": "vitest run",
     "astro": "astro",
-    "mapa": "node scripts/mapa-europy.mjs"
+    "mapa": "node scripts/mapa-europy.mjs",
+    "serwis:build": "vite build --config scripts/vite.serwis.config.mjs",
+    "serwis": "npm run serwis:build && node .serwis/serwis.js",
+    "publikuj": "npm run serwis:build && node .serwis/serwis.js publikuj",
+    "zgloszenia": "npm run serwis:build && node .serwis/serwis.js zgloszenia"
   },
   "dependencies": {
-    "@astrojs/node": "^11.1.15",
     "@fontsource-variable/manrope": "^5.3.2",
     "@fontsource/instrument-serif": "^5.3.1",
     "astro": "^7.4.14",
@@ -36,6 +38,7 @@
     "@types/pg": "^8.23.1",
     "@types/three": "^0.187.0",
     "d3-geo": "3.1.1",
+    "netlify-cli": "27.20.0",
     "topojson-client": "3.1.0",
     "topojson-simplify": "3.0.3",
     "typescript": "^6.0.3",

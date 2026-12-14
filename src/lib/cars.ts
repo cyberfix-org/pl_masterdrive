@@ -1,5 +1,5 @@
 import { query } from './db';
-import { NA_STRONE } from './config';
+import type { AutoListy } from './filtry';
 import { kodKraju, ladnie, paliwo, rozliczenie, skrzynia, slug, osobowe } from './format';
 
 /** Wiersz widoku web.cars (db/schema.sql). */
@@ -46,10 +46,14 @@ export interface Car {
   model: string;
   name: string;
   trim: string;
+  /** marka i tytuł z aukcji – do wyszukiwania */
+  make: string;
+  title: string;
   year: number | null;
   firstRegistration: string | null;
   mileageKm: number | null;
   fuel: string;
+  fuelRaw: string;
   gearbox: string;
   gearboxFull: string;
   powerKw: number | null;
@@ -60,6 +64,7 @@ export interface Car {
   location: string;
   color: string;
   endsAt: Date | null;
+  firstSeen: Date;
   live: boolean;
   sold: boolean;
   price: { kind: Row['price_kind']; pln: number | null; label: string; belowReserve: boolean };
@@ -88,10 +93,13 @@ function toCar(r: Row): Car {
     model,
     name,
     trim: ladnie(r.trim || ''),
+    make: r.make || '',
+    title: r.title || '',
     year: r.year,
     firstRegistration: r.first_registration,
     mileageKm: r.mileage_km,
     fuel: paliwo(r.fuel),
+    fuelRaw: r.fuel || '',
     gearbox: skrzynia(r.transmission),
     gearboxFull: r.transmission || '',
     powerKw: r.power_kw,
@@ -102,6 +110,7 @@ function toCar(r: Row): Car {
     location: r.location || '',
     color: r.color || '',
     endsAt: r.ends_at,
+    firstSeen: r.first_seen_at,
     live: r.live,
     sold: r.sold,
     price: {
@@ -120,106 +129,29 @@ function toCar(r: Row): Car {
   };
 }
 
-// ------------------------------------------------------------------ filtry listy
+// ------------------------------------------------------------------ lista aukcji
 
-export const SORTY = {
-  koniec: { label: 'Kończące się najwcześniej', sql: 'ends_at asc, id' },
-  nowe: { label: 'Najnowsze', sql: 'first_seen_at desc, id desc' },
-  'cena-rosnaco': { label: 'Cena: od najniższej', sql: 'price_pln asc nulls last, id' },
-  'cena-malejaco': { label: 'Cena: od najwyższej', sql: 'price_pln desc nulls last, id' },
-  rocznik: { label: 'Rocznik: od najnowszych', sql: 'year desc nulls last, id' },
-  przebieg: { label: 'Przebieg: od najmniejszego', sql: 'mileage_km asc nulls last, id' },
-} as const;
-export type Sort = keyof typeof SORTY;
-
-export interface Filters {
-  marka?: string;
-  model?: string;
-  paliwo?: string;
-  kraj?: string;
-  rocznikOd?: number;
-  rocznikDo?: number;
-  cenaDo?: number;
-  przebiegDo?: number;
-  szukaj?: string;
-  rodzaj?: 'osobowe' | 'dostawcze';
-  sort: Sort;
-  strona: number;
+/** Wszystkie trwające aukcje (lista /aukcje filtruje je w przeglądarce). */
+export async function allLive(): Promise<Car[]> {
+  return (await query<Row>(`select * from web.cars where live order by ends_at asc, id`)).map(toCar);
 }
 
-const int = (v: string | null, min: number, max: number): number | undefined => {
-  if (!v) return undefined;
-  const n = Number(v.replace(/[\s ]/g, ''));
-  return Number.isInteger(n) && n >= min && n <= max ? n : undefined;
-};
-const txt = (v: string | null, max = 60): string | undefined => {
-  const t = v?.trim();
-  return t ? t.slice(0, max) : undefined;
-};
-
-export function parseFilters(p: URLSearchParams): Filters {
-  const sort = p.get('sort');
-  const rodzaj = p.get('rodzaj');
+/** Dane auta do filtrów i sortowania w przeglądarce (src/lib/filtry.ts). */
+export function autoListy(c: Car): AutoListy {
   return {
-    marka: txt(p.get('marka')),
-    model: txt(p.get('model')),
-    paliwo: txt(p.get('paliwo'), 30),
-    kraj: txt(p.get('kraj'), 30),
-    rocznikOd: int(p.get('od'), 1950, 2100),
-    rocznikDo: int(p.get('do'), 1950, 2100),
-    cenaDo: int(p.get('cena'), 1, 100_000_000),
-    przebiegDo: int(p.get('przebieg'), 1, 10_000_000),
-    szukaj: txt(p.get('q'), 80),
-    rodzaj: rodzaj === 'osobowe' || rodzaj === 'dostawcze' ? rodzaj : undefined,
-    sort: sort && sort in SORTY ? (sort as Sort) : 'koniec',
-    strona: int(p.get('strona'), 1, 10_000) ?? 1,
+    id: c.id,
+    marka: c.brand,
+    model: c.model,
+    paliwo: c.fuelRaw.toLowerCase(),
+    dostawcze: !c.passenger,
+    kraj: c.country,
+    rok: c.year,
+    cena: c.price.pln,
+    przebieg: c.mileageKm,
+    koniec: c.endsAt ? c.endsAt.getTime() : null,
+    nowe: c.firstSeen.getTime(),
+    tekst: [c.brand, c.make, c.model, c.trim, c.title].filter(Boolean).join(' ').toLowerCase(),
   };
-}
-
-/** Warunki SQL dla filtrów (wartości jako parametry, nigdy w tekście zapytania). */
-export function whereFor(f: Partial<Filters>): { sql: string; params: unknown[] } {
-  const w = ['live'];
-  const params: unknown[] = [];
-  const add = (cond: (n: string) => string, v: unknown) => {
-    params.push(v);
-    w.push(cond(`$${params.length}`));
-  };
-  if (f.marka) add((n) => `lower(brand) = lower(web.brand(${n}))`, f.marka);
-  if (f.model) add((n) => `lower(model) = lower(${n})`, f.model);
-  if (f.paliwo) {
-    const map: Record<string, string> = {
-      Elektryczny: "fuel ilike '%elektr%'",
-      Hybryda: "fuel ilike '%hybr%'",
-      Diesel: "fuel ilike '%diesel%'",
-      Benzyna: "(fuel ilike '%benz%' or fuel ilike 'petrol%')",
-    };
-    if (map[f.paliwo]) w.push(map[f.paliwo]);
-  }
-  if (f.kraj) add((n) => `country = ${n}`, f.kraj);
-  if (f.rocznikOd) add((n) => `year >= ${n}`, f.rocznikOd);
-  if (f.rocznikDo) add((n) => `year <= ${n}`, f.rocznikDo);
-  if (f.cenaDo) add((n) => `price_pln <= ${n}`, f.cenaDo);
-  if (f.przebiegDo) add((n) => `mileage_km <= ${n}`, f.przebiegDo);
-  if (f.rodzaj === 'osobowe') w.push("coalesce(category, '') !~* 'ciężarow|transportow'");
-  if (f.rodzaj === 'dostawcze') w.push("coalesce(category, '') ~* 'ciężarow|transportow'");
-  if (f.szukaj) {
-    for (const word of f.szukaj.split(/\s+/).slice(0, 5)) {
-      add((n) => `concat_ws(' ', brand, make, model, trim, title) ilike ${n}`, `%${word.replace(/[%_\\]/g, '\\$&')}%`);
-    }
-  }
-  return { sql: w.join(' and '), params };
-}
-
-export async function searchCars(f: Filters): Promise<{ cars: Car[]; total: number; pages: number }> {
-  const { sql, params } = whereFor(f);
-  const offset = (f.strona - 1) * NA_STRONE;
-  const rows = await query<Row>(
-    `select *, count(*) over () as total from web.cars where ${sql}
-     order by ${SORTY[f.sort].sql} limit ${NA_STRONE} offset ${offset}`,
-    params,
-  );
-  const total = rows.length ? Number(rows[0].total) : 0;
-  return { cars: rows.map(toCar), total, pages: Math.max(1, Math.ceil(total / NA_STRONE)) };
 }
 
 export async function endingSoon(limit = 8): Promise<Car[]> {
@@ -375,41 +307,6 @@ export async function getCar(id: number): Promise<CarDetail | null> {
 
 // ------------------------------------------------------------------ zestawienia
 
-export interface Facets {
-  marki: { nazwa: string; ile: number }[];
-  modele: { nazwa: string; ile: number }[];
-  paliwa: string[];
-  kraje: { nazwa: string; ile: number }[];
-  lata: { min: number | null; max: number | null };
-}
-
-export async function facets(marka?: string): Promise<Facets> {
-  const [marki, modele, paliwa, kraje, lata] = await Promise.all([
-    query<{ nazwa: string; ile: string }>(
-      `select brand as nazwa, count(*) as ile from web.cars where live and brand is not null group by brand order by brand`,
-    ),
-    marka
-      ? query<{ nazwa: string; ile: string }>(
-          `select min(model) as nazwa, count(*) as ile from web.cars where live and lower(brand) = lower(web.brand($1))
-           and model is not null group by lower(model) order by 1`,
-          [marka],
-        )
-      : Promise.resolve([]),
-    query<{ fuel: string }>(`select distinct fuel from web.cars where live and fuel is not null`),
-    query<{ nazwa: string; ile: string }>(
-      `select country as nazwa, count(*) as ile from web.cars where live and country is not null group by country order by 2 desc`,
-    ),
-    query<{ min: number | null; max: number | null }>(`select min(year) as min, max(year) as max from web.cars where live`),
-  ]);
-  return {
-    marki: marki.map((m) => ({ nazwa: m.nazwa, ile: Number(m.ile) })),
-    modele: modele.map((m) => ({ nazwa: m.nazwa, ile: Number(m.ile) })),
-    paliwa: [...new Set(paliwa.map((p) => paliwo(p.fuel)))].sort(),
-    kraje: kraje.map((k) => ({ nazwa: k.nazwa, ile: Number(k.ile) })),
-    lata: lata[0] ?? { min: null, max: null },
-  };
-}
-
 export interface Stats {
   live: number;
   kraje: number;
@@ -455,53 +352,22 @@ export async function allMakes(): Promise<string[]> {
   return [...seen.values()].sort((a, b) => a.localeCompare(b, 'pl'));
 }
 
-export async function modelsOf(marka: string): Promise<{ nazwa: string; ile: number }[]> {
-  const rows = await query<{ nazwa: string; ile: string }>(
-    `select min(model) as nazwa, count(*) filter (where live) as ile from web.cars
-     where lower(brand) = lower(web.brand($1)) and model is not null group by lower(model) order by 1`,
-    [marka],
+/** Modele każdej marki (podpowiedzi w formularzu powiadomień): wszystkie znane z bazy, z liczbą aut na trwających aukcjach. */
+export async function allModels(): Promise<Record<string, { nazwa: string; ile: number }[]>> {
+  const rows = await query<{ marka: string; nazwa: string; ile: string }>(
+    `select min(brand) as marka, min(model) as nazwa, count(*) filter (where live) as ile from web.cars
+     where brand is not null and model is not null group by lower(brand), lower(model) order by 1, 2`,
   );
-  return rows.map((r) => ({ nazwa: ladnie(r.nazwa), ile: Number(r.ile) }));
-}
-
-/** Kryteria powiadomienia – te same warunki stosuje worker (umowa/oferty_ze_strony.py). */
-export interface Criteria {
-  marka: string;
-  model?: string | null;
-  rocznikOd?: number | null;
-  rocznikDo?: number | null;
-  cenaDo?: number | null;
-}
-
-export function criteriaWhere(c: Criteria): { sql: string; params: unknown[] } {
-  const params: unknown[] = [c.marka];
-  const w = ['live', 'lower(brand) = lower(web.brand($1))'];
-  if (c.model) {
-    params.push(c.model.toLowerCase());
-    w.push(`(lower(model) = $${params.length} or lower(model) like $${params.length} || ' %')`);
+  // jedna nazwa marki niezależnie od zapisu w danych (np. „CFMoto” i „Cfmoto”)
+  const nazwy = new Map<string, string>();
+  const out: Record<string, { nazwa: string; ile: number }[]> = {};
+  for (const r of rows) {
+    const k = ladnie(r.marka).toLowerCase();
+    if (!nazwy.has(k)) nazwy.set(k, ladnie(r.marka));
+    (out[nazwy.get(k)!] ??= []).push({ nazwa: ladnie(r.nazwa), ile: Number(r.ile) });
   }
-  if (c.rocznikOd) {
-    params.push(c.rocznikOd);
-    w.push(`year >= $${params.length}`);
-  }
-  if (c.rocznikDo) {
-    params.push(c.rocznikDo);
-    w.push(`year <= $${params.length}`);
-  }
-  if (c.cenaDo) {
-    params.push(c.cenaDo);
-    w.push(`price_pln <= $${params.length}`);
-  }
-  return { sql: w.join(' and '), params };
-}
-
-export async function matching(c: Criteria, limit = 3): Promise<{ total: number; cars: Car[] }> {
-  const { sql, params } = criteriaWhere(c);
-  const rows = await query<Row>(
-    `select *, count(*) over () as total from web.cars where ${sql} order by ends_at limit ${Math.min(limit, 12)}`,
-    params,
-  );
-  return { total: rows.length ? Number(rows[0].total) : 0, cars: rows.map(toCar) };
+  for (const lista of Object.values(out)) lista.sort((a, b) => a.nazwa.localeCompare(b.nazwa, 'pl'));
+  return out;
 }
 
 export async function liveIds(): Promise<{ id: number; href: string; updated: Date }[]> {
@@ -512,12 +378,27 @@ export async function liveIds(): Promise<{ id: number; href: string; updated: Da
   });
 }
 
-export async function photoFolder(id: number): Promise<{ folder: string; photos: string[] } | null> {
-  const rows = await query<{ folder: string | null; photos: unknown }>(
-    `select folder, info->'photos' as photos from public.cars where enroll_id = $1`,
-    [id],
+/**
+ * Auta, które dostają własną stronę przy publikacji: trwające aukcje i – gdy żadna nie trwa –
+ * ostatnio zakończone pokazane na stronie głównej.
+ */
+export async function carsToPublish(): Promise<number[]> {
+  const live = await query<{ id: string }>(`select id from web.cars where live order by ends_at, id`);
+  if (live.length) return live.map((r) => Number(r.id));
+  return (await recentlyEnded(4)).map((c) => c.id);
+}
+
+/** Folder i zdjęcia aut (PHOTOS_DIR/<folder>/photos/<plik>) – do pomniejszonych kopii przy publikacji. */
+export async function photoFolders(ids: number[]): Promise<Map<number, { folder: string; photos: string[] }>> {
+  const rows = await query<{ id: string; folder: string | null; photos: unknown }>(
+    `select enroll_id as id, folder, info->'photos' as photos from public.cars where enroll_id = any($1::bigint[])`,
+    [ids],
   );
-  if (!rows.length || !rows[0].folder) return null;
-  const photos = Array.isArray(rows[0].photos) ? (rows[0].photos as unknown[]).filter((p): p is string => typeof p === 'string') : [];
-  return { folder: rows[0].folder, photos };
+  const out = new Map<number, { folder: string; photos: string[] }>();
+  for (const r of rows) {
+    if (!r.folder) continue;
+    const photos = Array.isArray(r.photos) ? (r.photos as unknown[]).filter((p): p is string => typeof p === 'string' && PHOTO_RE.test(p)) : [];
+    out.set(Number(r.id), { folder: r.folder, photos });
+  }
+  return out;
 }

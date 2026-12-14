@@ -1,26 +1,23 @@
-# MasterDrive – strona (Astro SSR, Node). Obraz budowany przez workflow „Wdrożenie strony” albo:
-#   docker compose build web
-
-FROM node:24-bookworm-slim AS build
-WORKDIR /app
-COPY package.json package-lock.json ./
-RUN npm ci --no-audit --no-fund
-COPY . .
-RUN npm run build && npm prune --omit=dev
+# MasterDrive – serwis na komputerze z bazą scrapera (scripts/serwis.ts):
+#   - buduje stronę z bazy i zdjęć i publikuje ją na Netlify (o godzinach PUBLIKACJA_O),
+#   - co minutę przenosi zgłoszenia z formularzy Netlify do bazy (oferty PDF, powiadomienia).
+# Uruchomienie: docker compose up -d --build   (ustawienia w .env – wzór .env.example, instrukcja NETLIFY.md)
 
 FROM node:24-bookworm-slim
-ENV NODE_ENV=production \
-    HOST=0.0.0.0 \
-    PORT=4321 \
-    PHOTOS_DIR=/photos \
-    PHOTO_CACHE_DIR=/cache
+ENV PHOTOS_DIR=/photos \
+    PHOTO_CACHE_DIR=/cache/foto \
+    STAN_DIR=/cache \
+    TZ=Europe/Warsaw \
+    ASTRO_TELEMETRY_DISABLED=1
+RUN mkdir -p /app /cache && chown node:node /app /cache
 WORKDIR /app
-COPY --from=build --chown=node:node /app/node_modules ./node_modules
-COPY --from=build --chown=node:node /app/dist ./dist
-COPY --from=build --chown=node:node /app/package.json ./package.json
-RUN mkdir -p /cache && chown node:node /cache
 USER node
-EXPOSE 4321
-HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
-  CMD node -e "fetch('http://127.0.0.1:4321/api/zdrowie').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
-CMD ["node", "dist/server/entry.mjs"]
+COPY --chown=node:node package.json package-lock.json ./
+# z zależnościami deweloperskimi: serwis buduje stronę (astro) i publikuje ją (netlify-cli)
+RUN npm ci --include=dev --no-audit --no-fund
+COPY --chown=node:node . .
+RUN npm run serwis:build
+# wersja kodu (sha commita) – po zmianie serwis od razu publikuje stronę z nowym kodem
+ARG WERSJA=""
+ENV WERSJA=$WERSJA
+CMD ["node", ".serwis/serwis.js"]

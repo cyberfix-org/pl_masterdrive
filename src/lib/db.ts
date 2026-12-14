@@ -9,6 +9,9 @@ import schemaSql from '../../db/schema.sql?raw';
 export function connectionConfig(url: string): pg.PoolConfig {
   const text = url.trim();
   if (!text) throw new Error('Ustaw DATABASE_URL (połączenie z bazą aukcji)');
+  if (/^(file|libsql):/i.test(text)) {
+    throw new Error('DATABASE_URL wskazuje bazę starej wersji strony (SQLite/Turso) – podaj bazę scrapera, np. postgres://autorola:haslo@127.0.0.1:5433/autorola');
+  }
   if (text.includes('://')) return { connectionString: text };
   const out: Record<string, string> = {};
   const re = /(\w+)\s*=\s*(?:'((?:\\.|[^'\\])*)'|(\S+))/g;
@@ -83,4 +86,11 @@ export async function notifyWorker(): Promise<void> {
   } catch (e) {
     console.error('[db] NOTIFY nie powiódł się – worker i tak sprawdzi kolejkę za chwilę:', (e as Error).message);
   }
+}
+
+/** Zamyka połączenia (koniec jednorazowych poleceń serwisu). */
+export async function zamknijBaze(): Promise<void> {
+  await pool?.end();
+  pool = undefined;
+  ready = undefined;
 }

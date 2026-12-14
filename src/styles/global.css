@@ -1293,3 +1293,8 @@ em,
     animation: none;
   }
 }
+
+/* elementy chowane skryptem (np. formularz oferty po końcu aukcji) */
+[hidden] {
+  display: none !important;
+}

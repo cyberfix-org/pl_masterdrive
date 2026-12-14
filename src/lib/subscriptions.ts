@@ -11,7 +11,7 @@ export interface NewSubscription {
   rocznikOd: number | null;
   rocznikDo: number | null;
   cenaDo: number | null;
-  ip: string;
+  ip: string | null;
   userAgent: string | null;
 }
 
@@ -43,10 +43,7 @@ export async function subscribe(s: NewSubscription): Promise<void> {
     if (rows.length) {
       const r = rows[0];
       await client.query(
-        `update web.subscriptions set year_from = $2, year_to = $3, max_price_pln = $4,
-                confirm_sent_at = case when status = 'pending' and (confirm_sent_at is null or confirm_sent_at < now() - interval '5 minutes')
-                                       then now() else confirm_sent_at end
-         where id = $1`,
+        `update web.subscriptions set year_from = $2, year_to = $3, max_price_pln = $4 where id = $1`,
         [r.id, s.rocznikOd, s.rocznikDo, s.cenaDo],
       );
       const resend = r.status === 'pending' && (!r.confirm_sent_at || Date.now() - new Date(r.confirm_sent_at).getTime() > 5 * 60_000);
@@ -54,8 +51,8 @@ export async function subscribe(s: NewSubscription): Promise<void> {
     } else {
       const token = randomBytes(24).toString('base64url');
       const { rows: ins } = await client.query(
-        `insert into web.subscriptions (email, make, model, year_from, year_to, max_price_pln, token, consent_text, ip, user_agent, confirm_sent_at)
-         values ($1, web.brand($2), $3, $4, $5, $6, $7, $8, $9, $10, now()) returning *`,
+        `insert into web.subscriptions (email, make, model, year_from, year_to, max_price_pln, token, consent_text, ip, user_agent)
+         values ($1, web.brand($2), $3, $4, $5, $6, $7, $8, $9, $10) returning *`,
         [s.email, s.marka, s.model, s.rocznikOd, s.rocznikDo, s.cenaDo, token, ZGODA_POWIADOMIENIA, s.ip, s.userAgent],
       );
       doPotwierdzenia = { email: s.email, token, opis: opis(ins[0]) };
@@ -67,7 +64,11 @@ export async function subscribe(s: NewSubscription): Promise<void> {
   } finally {
     client.release();
   }
-  if (doPotwierdzenia) await sendConfirmation(doPotwierdzenia);
+  if (doPotwierdzenia) {
+    // czas wysyłki zapisujemy dopiero po udanej wysyłce – gdy SMTP zawiedzie, kolejna próba wyśle e-mail
+    await sendConfirmation(doPotwierdzenia);
+    await query(`update web.subscriptions set confirm_sent_at = now() where token = $1`, [doPotwierdzenia.token]);
+  }
 }
 
 export async function byToken(token: string) {

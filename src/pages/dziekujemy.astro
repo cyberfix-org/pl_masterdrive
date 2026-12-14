@@ -1,0 +1,18 @@
+---
+import Simple from '../layouts/Simple.astro';
+import { firma } from '../lib/config';
+// Strona po wysłaniu formularza bez JavaScriptu (atrybut action formularzy Netlify Forms).
+---
+<Simple title="Dziękujemy" description="Otrzymaliśmy formularz." noindex>
+  <p class="eyebrow">Formularz wysłany</p>
+  <h1>Dziękujemy. <em>Mamy to.</em></h1>
+  <p>
+    Jeśli prosiłeś(-aś) o ofertę PDF, przyjdzie e-mailem w ciągu kilku minut. Przy zapisie na powiadomienia
+    wyślemy link do potwierdzenia – bez niego nic więcej nie wyślemy.
+  </p>
+  <p class="muted">Pytania? Napisz na <a href={`mailto:${firma.email}`}>{firma.email}</a>.</p>
+  <div class="actions">
+    <a class="btn btn--gold" href="/aukcje">Zobacz aukcje</a>
+    <a class="btn" href="/">Strona główna</a>
+  </div>
+</Simple>

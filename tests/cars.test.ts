@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { criteriaWhere, parseDamages, parseFilters, whereFor } from '../src/lib/cars';
+import { parseDamages } from '../src/lib/cars';
 import { connectionConfig } from '../src/lib/db';
 
 describe('parseDamages', () => {
@@ -24,29 +24,6 @@ describe('parseDamages', () => {
   it('pusty opis', () => expect(parseDamages(undefined).damages).toEqual([]));
 });
 
-describe('filtry listy', () => {
-  it('odrzuca śmieci i ustawia domyślne', () => {
-    const f = parseFilters(new URLSearchParams('marka=Ford&od=abc&cena=80 000&sort=;drop&strona=-3'));
-    expect(f.marka).toBe('Ford');
-    expect(f.rocznikOd).toBeUndefined();
-    expect(f.cenaDo).toBe(80000);
-    expect(f.sort).toBe('koniec');
-    expect(f.strona).toBe(1);
-  });
-  it('wartości idą jako parametry, numeracja się zgadza', () => {
-    const { sql, params } = whereFor({ marka: 'Ford', model: 'Transit', cenaDo: 50000, szukaj: '100% custom' });
-    expect(params).toEqual(['Ford', 'Transit', 50000, '%100\\%%', '%custom%']);
-    expect(sql).toContain('$1');
-    expect(sql).toContain('$5');
-    expect(sql).not.toContain('Ford');
-  });
-  it('kryteria powiadomień: model po słowie, nie po fragmencie', () => {
-    const { sql, params } = criteriaWhere({ marka: 'Ford', model: 'Transit', rocznikOd: 2019, cenaDo: 90000 });
-    expect(sql).toContain("lower(model) like $2 || ' %'");
-    expect(params).toEqual(['Ford', 'transit', 2019, 90000]);
-  });
-});
-
 describe('connectionConfig', () => {
   it('adres URL', () =>
     expect(connectionConfig('postgres://u:p@db:5432/autorola')).toEqual({ connectionString: 'postgres://u:p@db:5432/autorola' }));
@@ -60,4 +37,5 @@ describe('connectionConfig', () => {
     });
   });
   it('bez ustawienia – czytelny błąd', () => expect(() => connectionConfig('')).toThrow(/DATABASE_URL/));
+  it('stara baza SQLite strony – czytelny błąd', () => expect(() => connectionConfig('file:./data/masterdrive.db')).toThrow(/starej wersji/));
 });

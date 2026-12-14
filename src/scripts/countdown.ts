@@ -1,4 +1,8 @@
-/** Odliczanie do końca aukcji we wszystkich elementach [data-koniec="ISO"]. */
+/**
+ * Odliczanie do końca aukcji we wszystkich elementach [data-koniec="ISO"]. Strona jest publikowana
+ * co jakiś czas, więc aukcja może skończyć się między publikacjami: elementy [data-do-konca="ISO"]
+ * (formularz oferty, przycisk) chowamy po końcu, a [data-po-koncu="ISO"] (komunikat) wtedy pokazujemy.
+ */
 const els = Array.from(document.querySelectorAll<HTMLElement>('[data-koniec]'));
 const pad = (n: number) => String(n).padStart(2, '0');
 
@@ -22,7 +26,23 @@ function tick() {
     el.textContent = d > 0 ? `${d} d ${pad(h)}:${pad(m)}${'short' in el.dataset ? '' : ':' + pad(sec)}` : `${pad(h)}:${pad(m)}:${pad(sec)}`;
   }
 }
-if (els.length) {
+const doKonca = Array.from(document.querySelectorAll<HTMLElement>('[data-do-konca]'));
+const poKoncu = Array.from(document.querySelectorAll<HTMLElement>('[data-po-koncu]'));
+function koniecAukcji() {
+  const now = Date.now();
+  const minal = (iso?: string) => {
+    const t = Date.parse(iso || '');
+    return Number.isFinite(t) && t <= now;
+  };
+  doKonca.forEach((el) => (el.hidden = minal(el.dataset.doKonca)));
+  poKoncu.forEach((el) => (el.hidden = !minal(el.dataset.poKoncu)));
+}
+
+if (els.length || doKonca.length || poKoncu.length) {
   tick();
-  setInterval(tick, 1000);
+  koniecAukcji();
+  setInterval(() => {
+    tick();
+    koniecAukcji();
+  }, 1000);
 }

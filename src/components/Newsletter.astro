@@ -1,8 +1,8 @@
 ---
 import Icon from './Icon.astro';
 import { ZGODA_POWIADOMIENIA } from '../lib/config';
-interface Props { makes: string[]; marka?: string; model?: string; status?: { ok: boolean; message: string } | null }
-const { makes, marka = '', model = '', status } = Astro.props;
+interface Props { makes: string[] }
+const { makes } = Astro.props;
 const rok = new Date().getFullYear();
 ---
 <section class="section news" id="powiadomienia" aria-labelledby="news-title">
@@ -26,7 +26,20 @@ const rok = new Date().getFullYear();
       </div>
     </div>
 
-    <form class="news__form" method="post" action="/api/subskrypcja" data-ajax data-models data-matches-form novalidate>
+    <form
+      class="news__form"
+      name="powiadomienia"
+      method="post"
+      action="/dziekujemy"
+      data-netlify="true"
+      netlify-honeypot="strona_www"
+      data-ajax
+      data-models
+      data-matches-form
+      data-ok="Sprawdź skrzynkę – za chwilę wyślemy link, którym potwierdzisz powiadomienia. Bez potwierdzenia nic nie wyślemy."
+      novalidate
+    >
+      <input type="hidden" name="form-name" value="powiadomienia" />
       <div class="field">
         <label for="n-email">E-mail</label>
         <input class="input" id="n-email" name="email" type="email" autocomplete="email" inputmode="email" placeholder="jan@firma.pl" required />
@@ -36,12 +49,12 @@ const rok = new Date().getFullYear();
           <label for="n-marka">Marka</label>
           <select class="select" id="n-marka" name="marka" required>
             <option value="">Wybierz markę</option>
-            {makes.map((m) => <option value={m} selected={m.toLowerCase() === marka.toLowerCase()}>{m}</option>)}
+            {makes.map((m) => <option value={m}>{m}</option>)}
           </select>
         </div>
         <div class="field">
           <label for="n-model">Model <span class="opt">(opcjonalnie)</span></label>
-          <input class="input" id="n-model" name="model" list="n-modele" placeholder="Wszystkie modele" value={model} autocomplete="off" maxlength="60" />
+          <input class="input" id="n-model" name="model" list="n-modele" placeholder="Wszystkie modele" autocomplete="off" maxlength="60" />
           <datalist id="n-modele" data-models-list></datalist>
         </div>
       </div>
@@ -67,9 +80,8 @@ const rok = new Date().getFullYear();
         <label>Strona www <input name="strona_www" tabindex="-1" autocomplete="off" /></label>
       </div>
       <input type="hidden" name="t" value="" data-time />
-      <input type="hidden" name="powrot" value="/#powiadomienia" />
       <button class="btn btn--gold btn--block" type="submit" data-magnetic>Zapisz mnie na powiadomienia <Icon name="arrow" class="arrow" /></button>
-      <p class:list={['form-status']} data-status role="status" data-state={status ? (status.ok ? 'ok' : 'error') : undefined}>{status?.message}</p>
+      <p class="form-status" data-status role="status"></p>
     </form>
   </div>
 </section>

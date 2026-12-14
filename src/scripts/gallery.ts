@@ -1,4 +1,6 @@
 /** Galeria auta: przełączanie zdjęć, miniatury, klawiatura, przesuwanie palcem i podgląd pełnoekranowy. */
+import { fotoUrl, type Szerokosc } from '../lib/foto';
+
 document.querySelectorAll<HTMLElement>('[data-gallery]').forEach((root) => {
   const id = root.dataset.id;
   const photos: string[] = JSON.parse(root.dataset.photos || '[]');
@@ -9,12 +11,12 @@ document.querySelectorAll<HTMLElement>('[data-gallery]').forEach((root) => {
   const dialog = root.querySelector<HTMLDialogElement>('[data-lightbox]')!;
   const lbImg = root.querySelector<HTMLImageElement>('[data-lb-img]')!;
   const lbIndex = root.querySelector<HTMLElement>('[data-lb-index]');
-  const src = (i: number, w: number) => `/foto/${id}/${photos[i]}?w=${w}`;
+  const src = (i: number, w: Szerokosc) => fotoUrl(id!, photos[i], w);
   let cur = 0;
 
   const preload = (i: number) => {
     const img = new Image();
-    img.src = src((i + photos.length) % photos.length, 1200);
+    img.src = src((i + photos.length) % photos.length, 1000);
   };
 
   function show(i: number) {
@@ -22,12 +24,12 @@ document.querySelectorAll<HTMLElement>('[data-gallery]').forEach((root) => {
     main.classList.add('is-loading');
     const next = new Image();
     next.onload = next.onerror = () => {
-      main.srcset = `${src(cur, 800)} 800w, ${src(cur, 1200)} 1200w, ${src(cur, 1600)} 1600w`;
-      main.src = src(cur, 1200);
+      main.srcset = `${src(cur, 1000)} 1000w, ${src(cur, 1600)} 1600w`;
+      main.src = src(cur, 1000);
       main.alt = main.alt.replace(/\d+$/, String(cur + 1));
       main.classList.remove('is-loading');
     };
-    next.src = src(cur, 1200);
+    next.src = src(cur, 1000);
     if (index) index.textContent = String(cur + 1);
     thumbs.forEach((t, k) => t.setAttribute('aria-current', String(k === cur)));
     thumbs[cur]?.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' });

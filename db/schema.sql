@@ -4,6 +4,7 @@
 --   subscriptions     powiadomienia o modelu (newsletter): e-mail + marka/model/roczniki/budżet,
 --                     z podwójnym potwierdzeniem (pending -> active) i wypisaniem (unsubscribed)
 --   subscription_sent które auta poszły już do danej subskrypcji (żeby nie wysyłać ich drugi raz)
+--   netlify_zgloszenia zgłoszenia z formularzy Netlify już przeniesione do tabel strony
 --   offer_requests    prośby o ofertę PDF: ze strony auta (source = 'lot') i paczki dla
 --                     subskrybentów (source = 'subskrypcja'); obsługuje je worker
 --                     umowa/oferty_ze_strony.py w repo scrapera (generuj_oferte.py + wyslij_oferte.py)
@@ -65,6 +66,16 @@ create table if not exists web.offer_requests (
 );
 create index if not exists offer_requests_new on web.offer_requests (id) where status in ('new', 'working');
 create index if not exists offer_requests_email on web.offer_requests (lower(email), created_at);
+
+-- Zgłoszenia z Netlify Forms już przeniesione do tabel powyżej (serwis scripts/serwis.ts). Po
+-- przeniesieniu serwis usuwa zgłoszenie z Netlify; ta tabela pilnuje, żeby nie przenieść go dwa razy,
+-- gdy usunięcie się nie uda.
+create table if not exists web.netlify_zgloszenia (
+    id            text primary key,
+    formularz     text not null,
+    wynik         text,
+    przeniesione  timestamptz not null default now()
+);
 
 -- Marka bez wariantów zapisu (VW = Volkswagen itd.) – ta sama w filtrach strony i w workerze.
 create or replace function web.brand(make text) returns text

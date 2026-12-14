@@ -1,7 +1,7 @@
 name: Testy
 
-# Typy (astro check), testy jednostkowe, build strony i obrazu Dockera. Dla pull requestów,
-# a przy każdym push uruchamia je „Wdrożenie strony” (wdraża dopiero po zielonych testach).
+# Typy (astro check), testy jednostkowe, próbny build strony (na pustej bazie) i obraz Dockera serwisu.
+# Dla pull requestów, a przy każdym push uruchamia je „Wdrożenie strony” (wdraża po zielonych testach).
 
 on:
   pull_request:
@@ -15,6 +15,19 @@ jobs:
     name: Typy, testy, build
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: autorola
+          POSTGRES_PASSWORD: ci
+          POSTGRES_DB: autorola
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U autorola" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgres://autorola:ci@127.0.0.1:5432/autorola
+      SITE_URL: https://masterdrive.eu
     steps:
       - uses: actions/checkout@v4
 
@@ -26,7 +39,16 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - run: npm run check
       - run: npm test
-      - run: npm run build
+
+      - name: Build strony (pusta baza)
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/ci-baza.sql
+          npm run build
+          test -f dist/index.html && test -f dist/aukcje.html && test -f dist/404.html
+          grep -q 'name="powiadomienia"' dist/index.html
+
+      - name: Serwis się buduje
+        run: npm run serwis:build
 
       - name: Obraz Dockera się buduje
-        run: docker build --pull -t masterdrive-web:ci .
+        run: docker build --pull -t masterdrive-serwis:ci .

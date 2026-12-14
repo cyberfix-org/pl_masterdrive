@@ -1,20 +1,16 @@
 name: Wdrożenie strony
 
-# Buduje i uruchamia stronę z docker-compose.yml na runnerze (teraz ten Mac, docelowo serwer):
-#   web    zawsze; strona na 127.0.0.1:WEB_PORT
-#   caddy  HTTPS dla masterdrive.eu, gdy zmienna PUBLICZNA = true albo zaznaczysz „publiczna”
-# Ustawienia idą z sekretów i zmiennych repozytorium prosto do docker compose – na dysku runnera nie
-# powstaje żaden plik z hasłami. Po push na domyślną gałąź wdraża się samo (po zielonych testach).
+# Aktualizuje serwis strony na self-hosted runnerze (komputer z bazą i zdjęciami scrapera):
+#   docker compose up -d --build serwis
+# Serwis po starcie z nowym kodem sam publikuje stronę na Netlify, a potem publikuje ją według planu
+# (PUBLIKACJA_O) i przenosi zgłoszenia z formularzy. Ustawienia idą z sekretów i zmiennych repozytorium
+# prosto do docker compose – na dysku runnera nie powstaje żaden plik z hasłami.
+# Bez runnera możesz to samo zrobić ręcznie na komputerze z bazą (NETLIFY.md).
 
 on:
   push:
     paths-ignore: ["**.md"]
   workflow_dispatch:
-    inputs:
-      publiczna:
-        description: "Uruchom też Caddy (HTTPS na portach 80/443) – tylko na serwerze z domeną"
-        type: boolean
-        default: false
 
 permissions:
   contents: read
@@ -29,8 +25,6 @@ jobs:
     # wdrażamy tylko domyślną gałąź (inne gałęzie: same testy)
     if: github.event_name == 'workflow_dispatch' || github.ref_name == github.event.repository.default_branch
     runs-on: ${{ fromJSON(vars.RUNS_ON || '["self-hosted","masterdrive"]') }}
-    # jedno wdrożenie naraz – blokada tylko na tym zadaniu, żeby testy kolejnych pushy ruszały od razu,
-    # nawet gdy wdrożenie czeka na runner; z oczekujących zostaje najnowsze
     concurrency:
       group: wdrozenie-strony-produkcja
       cancel-in-progress: false
@@ -38,13 +32,14 @@ jobs:
     environment: produkcja
     env:
       SITE_URL: ${{ vars.SITE_URL || 'https://masterdrive.eu' }}
-      SITE_DOMAIN: ${{ vars.SITE_DOMAIN || 'masterdrive.eu' }}
       PHOTOS_DIR: ${{ vars.PHOTOS_DIR }}
       DB_NETWORK: ${{ vars.DB_NETWORK || 'pl_autorola_scraper_default' }}
-      WEB_PORT: ${{ vars.WEB_PORT || '4321' }}
       FIRMA_PODMIOT: ${{ vars.FIRMA_PODMIOT || 'MasterDrive' }}
       FIRMA_TELEFON: ${{ vars.FIRMA_TELEFON }}
-      WEB_TAG: ${{ github.sha }}
+      PUBLIKACJA_O: ${{ vars.PUBLIKACJA_O || '08:00' }}
+      PUBLIKACJA_CO_DNI: ${{ vars.PUBLIKACJA_CO_DNI || '3' }}
+      PUBLIKACJA_LIMIT_MIESIAC: ${{ vars.PUBLIKACJA_LIMIT_MIESIAC || '12' }}
+      WERSJA: ${{ github.sha }}
     steps:
       - uses: actions/checkout@v4
 
@@ -61,54 +56,34 @@ jobs:
             exit 1
           fi
 
-      - name: Zbuduj i uruchom
+      - name: Zbuduj i uruchom serwis
         env:
           DATABASE_URL: ${{ secrets.WEB_DATABASE_URL }}
+          NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
+          NETLIFY_SITE_ID: ${{ secrets.NETLIFY_SITE_ID }}
           SMTP_HOST: ${{ secrets.SMTP_HOST }}
           SMTP_PORT: ${{ secrets.SMTP_PORT }}
           SMTP_USER: ${{ secrets.SMTP_USER }}
           SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
           SMTP_FROM: ${{ secrets.SMTP_FROM }}
-          PUBLICZNA: ${{ inputs.publiczna || vars.PUBLICZNA }}
         run: |
-          if [ -z "$DATABASE_URL" ]; then
-            echo "::error::Dodaj sekret WEB_DATABASE_URL, np. postgres://masterdrive_web:haslo@db:5432/autorola"
-            exit 1
-          fi
-          profil=()
-          uslugi=(web)
-          if [ "$PUBLICZNA" = true ]; then profil=(--profile publiczna); uslugi+=(caddy); fi
-          docker compose "${profil[@]}" build web
-          docker compose "${profil[@]}" up -d --wait "${uslugi[@]}"
+          for s in DATABASE_URL NETLIFY_AUTH_TOKEN NETLIFY_SITE_ID; do
+            if [ -z "${!s}" ]; then echo "::error::Brak sekretu dla $s (NETLIFY.md, sekcja GitHub Actions)"; exit 1; fi
+          done
+          docker compose build serwis
+          docker compose up -d serwis
 
-      - name: Strona odpowiada
+      - name: Serwis działa
         run: |
-          curl -fsS "http://127.0.0.1:${WEB_PORT}/api/zdrowie"
-          echo
-          curl -fsS -o /dev/null -w "Strona główna: %{http_code} w %{time_total} s\n" "http://127.0.0.1:${WEB_PORT}/"
+          sleep 20
+          test "$(docker compose ps --status running --quiet serwis | wc -l)" -ge 1
+          docker compose logs --no-color --tail 30 serwis
 
       - name: Sprzątanie starych obrazów
         if: success()
         continue-on-error: true
         run: |
-          # zostają: bieżący obraz i trzy poprzednie (do szybkiego powrotu)
-          docker image ls masterdrive-web --format '{{.Tag}}' | grep -v -e "^${WEB_TAG}$" -e '^latest$' | tail -n +4 |
-            while read -r tag; do docker image rm "masterdrive-web:${tag}" || true; done
+          # zostają: bieżący obraz i trzy poprzednie
+          docker image ls masterdrive-serwis --format '{{.Tag}}' | grep -v -e "^${WERSJA}$" -e '^latest$' | tail -n +4 |
+            while read -r tag; do docker image rm "masterdrive-serwis:${tag}" || true; done
           docker image prune -f >/dev/null
-
-      - name: Podsumowanie
-        if: always()
-        continue-on-error: true
-        run: |
-          {
-            echo "### Strona – ${SITE_URL}"
-            echo '```'
-            docker compose --profile publiczna ps
-            echo '```'
-            echo '<details><summary>Ostatnie wpisy strony</summary>'
-            echo
-            echo '```'
-            docker compose logs --no-color --tail 60 web 2>&1
-            echo '```'
-            echo '</details>'
-          } >> "$GITHUB_STEP_SUMMARY"

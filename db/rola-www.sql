@@ -1,15 +1,17 @@
 -- Osobna rola bazy dla strony (zalecane): czyta auta scrapera, a pisze tylko w swoim schemacie web.
--- Strona jest w internecie – nawet gdyby ktoś przejął jej proces, nie zmieni aukcji ani ogłoszeń.
+-- Serwis strony przetwarza dane z formularzy z internetu – nawet przy błędzie nie zmieni aukcji ani ogłoszeń.
 --
 -- Uruchom raz, jako właściciel bazy (użytkownik autorola), z wybranym hasłem:
 --   docker compose exec -T db psql -U autorola -d autorola -v haslo='WYMYSL-HASLO' < db/rola-www.sql
 -- (polecenie z katalogu pl_autorola_scraper; plik podaj ze ścieżką do repo strony)
 -- Potem w .env strony: DATABASE_URL=postgres://masterdrive_web:WYMYSL-HASLO@db:5432/autorola
+-- (przy npm run publikuj na tym komputerze: @127.0.0.1:5433 zamiast @db:5432)
 
 create role masterdrive_web login password :'haslo';
 grant connect on database autorola to masterdrive_web;
 grant usage on schema public to masterdrive_web;
-grant select on public.cars, public.auctions to masterdrive_web;
+-- runs: serwis sprawdza, czy scraper skończył przebieg, zanim opublikuje stronę
+grant select on public.cars, public.auctions, public.runs to masterdrive_web;
 
 create schema if not exists web;
 alter schema web owner to masterdrive_web;

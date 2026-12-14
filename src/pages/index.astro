@@ -10,25 +10,13 @@ import Faq from '../components/Faq.astro';
 import { pytania } from '../lib/faq';
 import Icon from '../components/Icon.astro';
 import { allMakes, endingSoon, recentlyEnded, stats as getStats } from '../lib/cars';
-import { mapaAukcji, type MapaAukcji } from '../lib/mapa';
+import { mapaAukcji } from '../lib/mapa';
 import { firma, SITE_URL } from '../lib/config';
 import { forma } from '../lib/format';
 
-let stats = null;
-let cars: Awaited<ReturnType<typeof endingSoon>> = [];
-let ended: typeof cars = [];
-let makes: string[] = [];
-let mapa: MapaAukcji | null = null;
-let dbError = false;
-try {
-  [stats, cars, makes, mapa] = await Promise.all([getStats(), endingSoon(8), allMakes(), mapaAukcji()]);
-  if (!cars.length) ended = await recentlyEnded(4);
-} catch (e) {
-  dbError = true;
-  console.error('[index]', (e as Error).message);
-}
-const q = Astro.url.searchParams;
-const status = q.get('ok') ? { ok: true, message: q.get('ok')! } : q.get('blad') ? { ok: false, message: q.get('blad')! } : null;
+// Strona powstaje przy publikacji – błąd bazy ma przerwać publikację, a nie opublikować pustą stronę.
+const [stats, cars, makes, mapa] = await Promise.all([getStats(), endingSoon(8), allMakes(), mapaAukcji()]);
+const ended = cars.length ? [] : await recentlyEnded(4);
 const jsonLd = [
   {
     '@context': 'https://schema.org',
@@ -45,7 +33,6 @@ const jsonLd = [
     mainEntity: pytania.map((p) => ({ '@type': 'Question', name: p.q, acceptedAnswer: { '@type': 'Answer', text: p.a } })),
   },
 ];
-if (dbError) Astro.response.status = 503;
 ---
 <Base
   title="MasterDrive – auta z europejskich aukcji z pełną kalkulacją"
@@ -73,7 +60,6 @@ if (dbError) Astro.response.status = 503;
           )}
         </div>
       </div>
-      {dbError && <p class="notice notice--error">Nie możemy teraz wczytać aukcji. Spróbuj ponownie za chwilę.</p>}
       {cars.length > 0 && (
         <div class="grid-cars" data-stagger>
           {cars.map((car, i) => <CarCard car={car} eager={i < 2} />)}
@@ -90,7 +76,7 @@ if (dbError) Astro.response.status = 503;
 
   <Steps />
   <Why />
-  <Newsletter makes={makes} status={status} />
+  <Newsletter makes={makes} />
   <Faq />
 </Base>
 <style>

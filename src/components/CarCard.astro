@@ -2,18 +2,20 @@
 import Icon from './Icon.astro';
 import type { Car } from '../lib/cars';
 import { liczba, pozostalo, zl } from '../lib/format';
+import { fotoUrl } from '../lib/foto';
 interface Props { car: Car; eager?: boolean }
 const { car, eager } = Astro.props;
-const foto = (f: string, w: number) => `/foto/${car.id}/${f}?w=${w}`;
+const srcset = (f: string) => `${fotoUrl(car.id, f, 480)} 480w, ${fotoUrl(car.id, f, 1000)} 1000w`;
+const sizes = '(min-width: 1200px) 25vw, (min-width: 700px) 45vw, 92vw';
 const ended = !car.live;
 ---
-<article class:list={['car-card', { 'car-card--ended': ended }]}>
+<article class:list={['car-card', { 'car-card--ended': ended }]} data-auto={car.id}>
   <div class="car-card__media">
     {car.cover ? (
       <img
-        src={foto(car.cover, 800)}
-        srcset={`${foto(car.cover, 480)} 480w, ${foto(car.cover, 800)} 800w, ${foto(car.cover, 1200)} 1200w`}
-        sizes="(min-width: 1200px) 25vw, (min-width: 700px) 45vw, 92vw"
+        src={fotoUrl(car.id, car.cover, 1000)}
+        srcset={srcset(car.cover)}
+        sizes={sizes}
         alt={`${car.name} ${car.year ?? ''}`}
         loading={eager ? 'eager' : 'lazy'}
         decoding="async"
@@ -21,7 +23,7 @@ const ended = !car.live;
         height="600"
       />
     ) : <div class="car-card__placeholder" aria-hidden="true">{car.brand}</div>}
-    {car.cover2 && <img class="alt" src={foto(car.cover2, 800)} alt="" loading="lazy" decoding="async" width="800" height="600" aria-hidden="true" />}
+    {car.cover2 && <img class="alt" src={fotoUrl(car.id, car.cover2, 1000)} srcset={srcset(car.cover2)} sizes={sizes} alt="" loading="lazy" decoding="async" width="800" height="600" aria-hidden="true" />}
     <div class="car-card__badges">
       <span class="chip" title={car.location || car.country}>{car.countryCode || '–'}</span>
       {car.endsAt && (

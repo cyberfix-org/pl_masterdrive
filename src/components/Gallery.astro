@@ -1,8 +1,8 @@
 ---
 import Icon from './Icon.astro';
+import { fotoUrl, MINIATUR } from '../lib/foto';
 interface Props { id: number; photos: string[]; name: string }
 const { id, photos, name } = Astro.props;
-const src = (f: string, w: number) => `/foto/${id}/${f}?w=${w}`;
 const first = photos[0];
 ---
 <div class="gallery" data-gallery data-id={id} data-photos={JSON.stringify(photos)}>
@@ -11,8 +11,8 @@ const first = photos[0];
       <img
         class="gallery__main"
         data-main
-        src={src(first, 1200)}
-        srcset={`${src(first, 800)} 800w, ${src(first, 1200)} 1200w, ${src(first, 1600)} 1600w`}
+        src={fotoUrl(id, first, 1000)}
+        srcset={`${fotoUrl(id, first, 1000)} 1000w, ${fotoUrl(id, first, 1600)} 1600w`}
         sizes="(min-width: 1100px) 60vw, 100vw"
         alt={`${name} – zdjęcie 1`}
         width="1200"
@@ -33,9 +33,9 @@ const first = photos[0];
   </div>
   {photos.length > 1 && (
     <div class="gallery__thumbs" data-thumbs role="list">
-      {photos.slice(0, 24).map((f, i) => (
+      {photos.slice(0, MINIATUR).map((f, i) => (
         <button class="thumb" role="listitem" data-thumb={i} aria-label={`Zdjęcie ${i + 1}`} aria-current={i === 0 ? 'true' : undefined}>
-          <img src={src(f, 480)} alt="" loading="lazy" decoding="async" width="160" height="107" />
+          <img src={fotoUrl(id, f, 480)} alt="" loading="lazy" decoding="async" width="160" height="107" />
         </button>
       ))}
       {photos.length > 24 && <button class="thumb thumb--more" data-open>+{photos.length - 24}</button>}
