@@ -3,6 +3,7 @@ import Base from '../../layouts/Base.astro';
 import Gallery from '../../components/Gallery.astro';
 import CarCard from '../../components/CarCard.astro';
 import Icon from '../../components/Icon.astro';
+import Captcha from '../../components/Captcha.astro';
 import type { GetStaticPaths } from 'astro';
 import { carsToPublish, getCar, similarCars, type CarDetail } from '../../lib/cars';
 import { fotoOg } from '../../lib/foto';
@@ -52,13 +53,22 @@ const jsonLd = {
   image: cover ? new URL(cover, SITE_URL).href : undefined,
   url: new URL(car.href, SITE_URL).href,
 };
+const okruszki = {
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: [
+    { '@type': 'ListItem', position: 1, name: 'Aukcje', item: new URL('/aukcje', SITE_URL).href },
+    { '@type': 'ListItem', position: 2, name: `${name} ${car.year ?? ''}`.trim(), item: new URL(car.href, SITE_URL).href },
+  ],
+};
 ---
 <Base
-  title={`${name} ${car.year ?? ''} – aukcja`}
+  title={`${name}${car.year ? ` ${car.year}` : ''}${car.mileageKm != null ? `, ${liczba(car.mileageKm)} km` : ''} – aukcja`}
+  imageAlt={`${name}${car.year ? ` ${car.year}` : ''} – zdjęcie z aukcji`}
   description={`${name}${car.year ? `, ${car.year}` : ''}${car.mileageKm != null ? `, ${liczba(car.mileageKm)} km` : ''}${car.fuel ? `, ${car.fuel.toLowerCase()}` : ''}. ${car.price.label}: ${zl(car.price.pln)}. Aukcja ${car.country ? `w kraju: ${car.country}` : 'w Europie'} – pełna kalkulacja z transportem w ofercie PDF.`}
   image={cover}
   noindex={!car.live}
-  jsonLd={jsonLd}
+  jsonLd={[jsonLd, okruszki]}
 >
   <div class="car wrap">
     <nav class="crumbs" aria-label="Okruszki">
@@ -210,6 +220,7 @@ const jsonLd = {
             <span>Chcę też dostawać oferty, gdy na aukcjach pojawią się kolejne {car.name} (potwierdzisz to w e-mailu).</span>
           </label>
           <div class="hp" aria-hidden="true"><label>Strona www <input name="strona_www" tabindex="-1" autocomplete="off" /></label></div>
+          <Captcha />
           <button class="btn btn--gold btn--block" type="submit">Wyślij mi ofertę PDF <Icon name="arrow" class="arrow" /></button>
           <p class="form-status" data-status role="status"></p>
           <p class="muted tiny">{INFO_OFERTA} <a href="/polityka-prywatnosci">Polityka prywatności</a>.</p>
@@ -237,6 +248,11 @@ const jsonLd = {
     margin-bottom: 24px;
     color: var(--text-3);
     font-size: 0.85rem;
+  }
+  .crumbs a {
+    /* większe pole dotyku bez zmiany wyglądu */
+    padding-block: 6px;
+    margin-block: -6px;
   }
   .crumbs a:hover {
     color: var(--text);

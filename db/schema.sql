@@ -77,6 +77,14 @@ create table if not exists web.netlify_zgloszenia (
     przeniesione  timestamptz not null default now()
 );
 
+-- Zagadki CAPTCHA już użyte w zgłoszeniach (src/lib/captcha.ts): każdej można użyć raz. Zgłoszenie
+-- ponawiane po błędzie (to samo id) przechodzi; wpisy starsze niż kilka dni serwis usuwa.
+create table if not exists web.captcha_uzyte (
+    id          text primary key,
+    zgloszenie  text not null,
+    uzyta       timestamptz not null default now()
+);
+
 -- Marka bez wariantów zapisu (VW = Volkswagen itd.) – ta sama w filtrach strony i w workerze.
 create or replace function web.brand(make text) returns text
 language sql immutable as $$

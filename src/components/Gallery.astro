@@ -1,6 +1,7 @@
 ---
 import Icon from './Icon.astro';
 import { fotoUrl, MINIATUR } from '../lib/foto';
+import { forma } from '../lib/format';
 interface Props { id: number; photos: string[]; name: string }
 const { id, photos, name } = Astro.props;
 const first = photos[0];
@@ -12,7 +13,7 @@ const first = photos[0];
         class="gallery__main"
         data-main
         src={fotoUrl(id, first, 1000)}
-        srcset={`${fotoUrl(id, first, 1000)} 1000w, ${fotoUrl(id, first, 1600)} 1600w`}
+        srcset={`${fotoUrl(id, first, 480)} 480w, ${fotoUrl(id, first, 1000)} 1000w, ${fotoUrl(id, first, 1600)} 1600w`}
         sizes="(min-width: 1100px) 60vw, 100vw"
         alt={`${name} – zdjęcie 1`}
         width="1200"
@@ -32,13 +33,15 @@ const first = photos[0];
     )}
   </div>
   {photos.length > 1 && (
-    <div class="gallery__thumbs" data-thumbs role="list">
+    <div class="gallery__thumbs" data-thumbs>
       {photos.slice(0, MINIATUR).map((f, i) => (
-        <button class="thumb" role="listitem" data-thumb={i} aria-label={`Zdjęcie ${i + 1}`} aria-current={i === 0 ? 'true' : undefined}>
-          <img src={fotoUrl(id, f, 480)} alt="" loading="lazy" decoding="async" width="160" height="107" />
+        <button class="thumb" type="button" data-thumb={i} aria-current={i === 0 ? 'true' : undefined}>
+          <img src={fotoUrl(id, f, 480)} alt={`${name} – zdjęcie ${i + 1}`} loading="lazy" fetchpriority="low" decoding="async" width="160" height="107" />
         </button>
       ))}
-      {photos.length > 24 && <button class="thumb thumb--more" data-open>+{photos.length - 24}</button>}
+      {photos.length > MINIATUR && (
+        <button class="thumb thumb--more" type="button" data-open aria-label={`+${photos.length - MINIATUR} – pokaż wszystkie ${photos.length} ${forma(photos.length, 'zdjęcie', 'zdjęcia', 'zdjęć')}`}>+{photos.length - MINIATUR}</button>
+      )}
     </div>
   )}
   <dialog class="lightbox" data-lightbox aria-label={`Zdjęcia: ${name}`}>
@@ -46,7 +49,7 @@ const first = photos[0];
       <span class="num"><span data-lb-index>1</span> / {photos.length}</span>
       <button class="menu-btn" data-close aria-label="Zamknij"><Icon name="close" class="arrow" /></button>
     </div>
-    <img class="lightbox__img" data-lb-img alt="" />
+    <img class="lightbox__img" data-lb-img alt={`${name} – zdjęcie 1`} />
     <button class="gallery__nav gallery__nav--prev" data-lb-prev aria-label="Poprzednie zdjęcie"><Icon name="left" /></button>
     <button class="gallery__nav gallery__nav--next" data-lb-next aria-label="Następne zdjęcie"><Icon name="right" /></button>
   </dialog>

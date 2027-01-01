@@ -1,8 +1,9 @@
 /**
- * Lista /aukcje na statycznej stronie: wszystkie trwające aukcje są w HTML-u (karty [data-auto] i JSON
- * #aukcje-dane), a filtry, sortowanie i podział na strony liczymy tutaj. Stan jest w adresie
- * (/aukcje?marka=Ford&strona=2), więc linki z filtrami działają jak wcześniej. Bez JavaScriptu widać
- * wszystkie auta.
+ * Lista /aukcje na statycznej stronie: dane wszystkich trwających aukcji są w JSON-ie #aukcje-dane,
+ * karty pierwszej strony w siatce, a pozostałe w /dane/karty.html (data-reszta) – pobieramy je po
+ * wyświetleniu strony albo od razu, gdy filtry z adresu ich potrzebują. Filtry, sortowanie i podział
+ * na strony liczymy tutaj i przenosimy potrzebne karty do siatki.
+ * Stan jest w adresie (/aukcje?marka=Ford&strona=2). Bez JavaScriptu widać pierwszą stronę.
  */
 import { filtrowane, parseFilters, pasuje, sortuj, type AutoListy, type Filters } from '../lib/filtry';
 import { forma, liczba } from '../lib/format';
@@ -22,6 +23,27 @@ if (dane && form && lista) {
   const auta: AutoListy[] = JSON.parse(dane.textContent || '[]');
   const karty = new Map<number, HTMLElement>();
   lista.querySelectorAll<HTMLElement>('[data-auto]').forEach((el) => karty.set(Number(el.dataset.auto), el));
+
+  // karty od drugiej strony: osobny plik, wczytywany raz (przy błędzie sieci – ponownie przy kolejnej potrzebie)
+  let reszta: Promise<void> | null = null;
+  let resztaJest = !dane.dataset.reszta;
+  const wczytajReszte = (): Promise<void> =>
+    (reszta ??= fetch(dane.dataset.reszta!)
+      .then((r) => (r.ok ? r.text() : Promise.reject(new Error(`HTTP ${r.status}`))))
+      .then((html) => {
+        const t = document.createElement('template');
+        t.innerHTML = html;
+        t.content.querySelectorAll<HTMLElement>('[data-auto]').forEach((el) => {
+          const id = Number(el.dataset.auto);
+          if (!karty.has(id)) karty.set(id, el);
+        });
+        resztaJest = true;
+      })
+      .catch((e) => {
+        console.warn('Nie udało się wczytać listy aut:', e);
+        reszta = null;
+      }));
+  let ostatni: Filters | null = null;
   const pole = <T extends Element>(name: string) => form.elements.namedItem(name) as T | null;
   const model = pole<HTMLSelectElement>('model')!;
   const $ = <T extends HTMLElement>(sel: string) => document.querySelector<T>(sel);
@@ -110,10 +132,17 @@ if (dane && form && lista) {
   }
 
   function pokaz(f: Filters) {
+    ostatni = f;
     const wynik = sortuj(trwajace().filter((a) => pasuje(a, f)), f.sort);
     const ileStron = Math.max(1, Math.ceil(wynik.length / naStrone));
     const strona = Math.min(f.strona, ileStron);
     const widoczne = wynik.slice((strona - 1) * naStrone, strona * naStrone);
+    // brakuje kart spoza pierwszej strony – pokaż, co jest, i uzupełnij po wczytaniu reszty
+    if (!resztaJest && widoczne.some((a) => !karty.has(a.id))) {
+      void wczytajReszte().then(() => {
+        if (resztaJest && ostatni === f) pokaz(f);
+      });
+    }
     karty.forEach((el) => (el.hidden = true));
     for (const a of widoczne) {
       const el = karty.get(a.id);
@@ -128,7 +157,7 @@ if (dane && form && lista) {
       const m = pole<HTMLSelectElement>('marka')!.value;
       tytul.innerHTML = m ? `${esc(m)} <em>${esc(model.value || 'z aukcji')}</em>` : 'Aukcje <em>samochodów</em>';
     }
-    document.title = document.title.replace(/^.*?(?= · |$)/, f.marka ? `${f.marka}${f.model ? ' ' + f.model : ''} z aukcji` : 'Aukcje samochodów');
+    document.title = document.title.replace(/^.*?(?= · |$)/, f.marka ? `${f.marka}${f.model ? ' ' + f.model : ''} z aukcji` : 'Aukcje samochodów z Europy');
     if (pusto) pusto.hidden = wynik.length > 0;
     if (pustoTytul) pustoTytul.textContent = filtr ? 'Brak aut pasujących do filtrów' : 'Nowe aukcje już wkrótce';
     if (pustoOpis) {
@@ -162,6 +191,12 @@ if (dane && form && lista) {
   pokaz(start);
   // po starcie skryptu formularzy (forms.ts), żeby jego nasłuch zmian marki już działał
   setTimeout(() => powiadomienia(start), 0);
+  // reszta kart w wolnej chwili po załadowaniu strony – filtry i strony działają potem od razu
+  const wTle = () => ('requestIdleCallback' in window ? requestIdleCallback(() => void wczytajReszte(), { timeout: 3000 }) : setTimeout(() => void wczytajReszte(), 1500));
+  if (!resztaJest) {
+    if (document.readyState === 'complete') wTle();
+    else addEventListener('load', wTle, { once: true });
+  }
 
   let t = 0;
   const zmiana = () => {
@@ -169,6 +204,22 @@ if (dane && form && lista) {
     history.replaceState(null, '', adres(q, 1));
     pokaz(parseFilters(q));
   };
+  // telefon: rzadziej używane filtry pod przyciskiem „Więcej filtrów” (z liczbą ustawionych)
+  const wiecej = $('[data-wiecej]');
+  const wiecejPrzycisk = $('[data-wiecej-przycisk]');
+  const wiecejIle = $('[data-wiecej-ile]');
+  const ileWiecej = () => {
+    const n = wiecej ? [...wiecej.querySelectorAll<HTMLInputElement | HTMLSelectElement>('[name]')].filter((p) => p.value).length : 0;
+    if (wiecejIle) wiecejIle.textContent = n ? String(n) : '';
+  };
+  wiecejPrzycisk?.addEventListener('click', () => {
+    const otwarte = form.classList.toggle('is-wiecej');
+    wiecejPrzycisk.setAttribute('aria-expanded', String(otwarte));
+    if (otwarte) wiecej?.querySelector<HTMLElement>('[name]')?.focus({ preventScroll: true });
+  });
+  form.addEventListener('change', ileWiecej);
+  form.addEventListener('input', ileWiecej);
+  ileWiecej();
   form.addEventListener('change', (e) => {
     const el = e.target as HTMLElement;
     if (el instanceof HTMLSelectElement && el.name === 'marka') modele(el.value);
@@ -196,6 +247,7 @@ if (dane && form && lista) {
   window.addEventListener('popstate', () => {
     const f = zAdresu();
     doFormularza(f);
+    ileWiecej();
     pokaz(f);
   });
 }

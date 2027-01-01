@@ -6,8 +6,8 @@ import Simple from '../../layouts/Simple.astro';
 ---
 <Simple title="Potwierdzenie powiadomień" description="Potwierdź zapis na powiadomienia MasterDrive o autach z aukcji." noindex>
   <p class="eyebrow">Powiadomienia o modelu</p>
-  <div class="krok" data-krok="pytanie">
-    <h1>Potwierdź <em>powiadomienia.</em></h1>
+  <h1 data-tytul-strony>Potwierdź <em>powiadomienia.</em></h1>
+  <div class="krok" data-krok="pytanie" data-tytul={'Potwierdź <em>powiadomienia.</em>'}>
     <p>Włącz powiadomienia, na które zapisano ten adres e-mail. Gdy na aukcjach pojawią się pasujące auta, wyślemy ofertę PDF z pełną kalkulacją – najwyżej raz dziennie, tylko nowe auta.</p>
     <form name="potwierdzenie" method="post" action="/dziekujemy" data-netlify="true" class="actions" data-token-form>
       <input type="hidden" name="form-name" value="potwierdzenie" />
@@ -17,18 +17,15 @@ import Simple from '../../layouts/Simple.astro';
     </form>
     <noscript><p class="muted">Do potwierdzenia potrzebny jest włączony JavaScript.</p></noscript>
   </div>
-  <div class="krok" data-krok="ok" hidden>
-    <h1>Gotowe. <em>Szukamy dla Ciebie.</em></h1>
+  <div class="krok" data-krok="ok" hidden data-tytul={'Gotowe. <em>Szukamy dla Ciebie.</em>'}>
     <p>Powiadomienia włączymy w ciągu minuty. Jeśli pasujące auta są już na aukcjach, pierwsza oferta PDF przyjdzie za kilka minut.</p>
     <div class="actions"><a class="btn btn--gold" href="/aukcje">Zobacz aukcje</a></div>
   </div>
-  <div class="krok" data-krok="brak" hidden>
-    <h1>Link jest <em>niepełny.</em></h1>
+  <div class="krok" data-krok="brak" hidden data-tytul={'Link jest <em>niepełny.</em>'}>
     <p>W adresie brakuje kodu potwierdzenia. Otwórz link z e-maila jeszcze raz albo zapisz się ponownie na stronie głównej.</p>
     <div class="actions"><a class="btn btn--gold" href="/#powiadomienia">Ustaw powiadomienie</a></div>
   </div>
-  <div class="krok" data-krok="blad" hidden>
-    <h1>Coś poszło <em>nie tak.</em></h1>
+  <div class="krok" data-krok="blad" hidden data-tytul={'Coś poszło <em>nie tak.</em>'}>
     <p>Nie udało się teraz potwierdzić zapisu. Spróbuj ponownie za chwilę – link z e-maila nadal działa.</p>
   </div>
 </Simple>

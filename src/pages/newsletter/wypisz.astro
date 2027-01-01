@@ -7,8 +7,8 @@ import { firma } from '../../lib/config';
 ---
 <Simple title="Wypisanie z powiadomień" description="Wyłącz powiadomienia MasterDrive o autach z aukcji." noindex>
   <p class="eyebrow">Powiadomienia o modelu</p>
-  <div class="krok" data-krok="pytanie">
-    <h1>Wyłączyć <em>powiadomienia?</em></h1>
+  <h1 data-tytul-strony>Wyłączyć <em>powiadomienia?</em></h1>
+  <div class="krok" data-krok="pytanie" data-tytul={'Wyłączyć <em>powiadomienia?</em>'}>
     <p>Przestaniemy wysyłać oferty z tego powiadomienia.</p>
     <form name="wypisanie" method="post" action="/dziekujemy" data-netlify="true" class="actions wypisz" data-token-form>
       <input type="hidden" name="form-name" value="wypisanie" />
@@ -18,17 +18,14 @@ import { firma } from '../../lib/config';
     </form>
     <noscript><p class="muted">Bez JavaScriptu napisz na <a href={`mailto:${firma.email}`}>{firma.email}</a> – wyłączymy powiadomienia ręcznie.</p></noscript>
   </div>
-  <div class="krok" data-krok="ok" hidden>
-    <h1>Wypisano.</h1>
+  <div class="krok" data-krok="ok" hidden data-tytul={'Wypisano.'}>
     <p>Nie wyślemy już ofert z tego powiadomienia (zmiana działa w ciągu minuty). Możesz zapisać się ponownie w każdej chwili.</p>
     <div class="actions"><a class="btn" href="/">Strona główna</a></div>
   </div>
-  <div class="krok" data-krok="brak" hidden>
-    <h1>Wypisanie <em>z powiadomień.</em></h1>
+  <div class="krok" data-krok="brak" hidden data-tytul={'Wypisanie <em>z powiadomień.</em>'}>
     <p>Użyj linku „Wypisz się” z dowolnej wiadomości od nas albo napisz na <a href={`mailto:${firma.email}`}>{firma.email}</a> – wyłączymy powiadomienia ręcznie.</p>
   </div>
-  <div class="krok" data-krok="blad" hidden>
-    <h1>Coś poszło <em>nie tak.</em></h1>
+  <div class="krok" data-krok="blad" hidden data-tytul={'Coś poszło <em>nie tak.</em>'}>
     <p>Spróbuj ponownie za chwilę albo napisz na <a href={`mailto:${firma.email}`}>{firma.email}</a>.</p>
   </div>
 </Simple>

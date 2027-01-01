@@ -12,7 +12,7 @@
   --line-3: rgb(236 232 225 / 0.28);
   --text: #ece8e1;
   --text-2: #a8a49c;
-  --text-3: #75726c;
+  --text-3: #8a867f; /* kontrast ≥ 4,5:1 na tłach strony (WCAG AA) */
   --gold: #c9a96e;
   --gold-2: #e6cd98;
   --gold-3: #8c7448;
@@ -698,17 +698,18 @@ em,
 }
 .hero__title .line > span {
   display: block;
-  transform: translateY(105%);
-  animation: rise 1.4s var(--ease) forwards;
-  animation-delay: 0.25s;
+  /* tekst jest częściowo widoczny od pierwszej klatki (bez opóźnienia): przeglądarka liczy go wtedy
+     jako największy element (LCP) od razu, a nie dopiero po kilku sekundach */
+  animation: rise 1.2s var(--ease) both;
 }
-.hero__title .line:nth-child(2) > span { animation-delay: 0.36s; }
-.hero__title .line:nth-child(3) > span { animation-delay: 0.47s; }
+.hero__title .line:nth-child(2) > span { animation-delay: 0.06s; }
+.hero__title .line:nth-child(3) > span { animation-delay: 0.12s; }
 .hero__title em {
   color: var(--gold-2);
 }
 @keyframes rise {
-  to { transform: none; }
+  from { transform: translateY(38%); opacity: 0.35; }
+  to { transform: none; opacity: 1; }
 }
 .hero__lead {
   margin-top: 26px;
@@ -1202,7 +1203,7 @@ em,
     grid-template-columns: 1.6fr 1fr 1fr 1fr;
   }
 }
-.footer-grid h3 {
+.footer-grid h2 {
   margin-bottom: 16px;
   font-size: 0.74rem;
   font-weight: 600;
@@ -1212,11 +1213,19 @@ em,
 }
 .footer-grid ul {
   display: grid;
-  gap: 10px;
   margin: 0;
   padding: 0;
   list-style: none;
   color: var(--text-2);
+}
+/* odstęp między pozycjami jako padding – link łapie dotyk na całej wysokości wiersza (ok. 32 px) */
+.footer-grid li {
+  padding-block: 5px;
+}
+.footer-grid li a {
+  display: inline-block;
+  padding-block: 5px;
+  margin-block: -5px;
 }
 .footer-grid a:hover {
   color: var(--text);

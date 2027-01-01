@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { forma, ladnie, plnZTekstu, pozostalo, rozliczenie, slug } from '../src/lib/format';
+import { forma, ladnie, plnZTekstu, pozostalo, rozliczenie, slug, slugAuta } from '../src/lib/format';
 
 describe('plnZTekstu', () => {
   it('wyciąga złotówki z tekstów Autoroli', () => {
@@ -13,6 +13,21 @@ describe('plnZTekstu', () => {
 
 describe('teksty', () => {
   it('slug bez polskich znaków', () => expect(slug('Škoda Octavia Kombi – łódź')).toBe('skoda-octavia-kombi-lodz'));
+  it('adres auta: marka, model i rocznik bez powtórzeń', () => {
+    expect(slugAuta('Ford', 'Kuga', 2022)).toBe('ford-kuga-2022');
+    expect(slugAuta('DS', 'DS 7 Crossback', 2021)).toBe('ds-7-crossback-2021');
+    expect(slugAuta('DS', 'DS7', 2022)).toBe('ds-7-2022');
+    expect(slugAuta('Mazda', 'Mazda3 Hatchback', 2020)).toBe('mazda-3-hatchback-2020');
+    expect(slugAuta('Opel', 'Combo Combo Life', 2021)).toBe('opel-combo-life-2021');
+    expect(slugAuta('Mercedes-Benz', 'CLA Shooting Brake', 2023)).toBe('mercedes-benz-cla-shooting-brake-2023');
+    expect(slugAuta('Ford', 'Transit Custom 340L FOU LWB DSL 2018', 2018)).toBe('ford-transit-custom-340l-fou-lwb-dsl-2018');
+    expect(slugAuta('Škoda', 'Octavia', null)).toBe('skoda-octavia');
+    const dlugi = slugAuta('Land Rover', 'Range Rover Evoque Diesel Dynamic HSE Black Edition Autobiography Long', 2019);
+    expect(dlugi.length).toBeLessThanOrEqual(70);
+    expect(dlugi).not.toMatch(/-$/);
+    expect(dlugi).toMatch(/-2019$/);
+    expect(slugAuta('', '', null)).toBe('auto');
+  });
   it('ładne nazwy z WIELKICH LITER, skróty zostają', () => {
     expect(ladnie('FORD TRANSIT CUSTOM')).toBe('Ford Transit Custom');
     expect(ladnie('VW GOLF GTI')).toBe('VW Golf GTI');

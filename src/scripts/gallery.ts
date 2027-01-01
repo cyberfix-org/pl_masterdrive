@@ -1,5 +1,5 @@
 /** Galeria auta: przełączanie zdjęć, miniatury, klawiatura, przesuwanie palcem i podgląd pełnoekranowy. */
-import { fotoUrl, type Szerokosc } from '../lib/foto';
+import { fotoUrl, MINIATUR, type Szerokosc } from '../lib/foto';
 
 document.querySelectorAll<HTMLElement>('[data-gallery]').forEach((root) => {
   const id = root.dataset.id;
@@ -24,7 +24,8 @@ document.querySelectorAll<HTMLElement>('[data-gallery]').forEach((root) => {
     main.classList.add('is-loading');
     const next = new Image();
     next.onload = next.onerror = () => {
-      main.srcset = `${src(cur, 1000)} 1000w, ${src(cur, 1600)} 1600w`;
+      // wersja 480 px jest tylko dla zdjęć z miniaturą (pierwsze MINIATUR)
+      main.srcset = `${cur < MINIATUR ? `${src(cur, 480)} 480w, ` : ''}${src(cur, 1000)} 1000w, ${src(cur, 1600)} 1600w`;
       main.src = src(cur, 1000);
       main.alt = main.alt.replace(/\d+$/, String(cur + 1));
       main.classList.remove('is-loading');
@@ -38,6 +39,7 @@ document.querySelectorAll<HTMLElement>('[data-gallery]').forEach((root) => {
   }
   function showLb() {
     lbImg.src = src(cur, 1600);
+    lbImg.alt = main.alt.replace(/\d+$/, String(cur + 1));
     if (lbIndex) lbIndex.textContent = String(cur + 1);
   }
 

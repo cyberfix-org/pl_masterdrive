@@ -1,5 +1,6 @@
 ---
 import Icon from './Icon.astro';
+import Captcha from './Captcha.astro';
 import { ZGODA_POWIADOMIENIA } from '../lib/config';
 interface Props { makes: string[] }
 const { makes } = Astro.props;
@@ -80,6 +81,7 @@ const rok = new Date().getFullYear();
         <label>Strona www <input name="strona_www" tabindex="-1" autocomplete="off" /></label>
       </div>
       <input type="hidden" name="t" value="" data-time />
+      <Captcha />
       <button class="btn btn--gold btn--block" type="submit" data-magnetic>Zapisz mnie na powiadomienia <Icon name="arrow" class="arrow" /></button>
       <p class="form-status" data-status role="status"></p>
     </form>

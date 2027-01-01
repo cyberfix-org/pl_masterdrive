@@ -14,7 +14,9 @@ export default defineConfig({
   output: 'static',
   trailingSlash: 'never',
   // /aukcje -> aukcje.html (Netlify serwuje bez ukośnika na końcu i bez przekierowań)
-  build: { format: 'file', inlineStylesheets: 'auto', concurrency: 4 },
+  // CSS (ok. 14 KB na stronę) w <style> w HTML-u: bez 4–5 osobnych plików blokujących pierwsze
+  // wyświetlenie (Core Web Vitals); CSP dostaje ich hashe automatycznie
+  build: { format: 'file', inlineStylesheets: 'always', concurrency: 4 },
   security: {
     csp: {
       // frame-ancestors działa tylko w nagłówku – jest w netlify.toml

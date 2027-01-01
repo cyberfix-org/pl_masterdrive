@@ -21,7 +21,35 @@ export function slug(text: string): string {
     .replace(/[̀-ͯ]/g, '')
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '')
-    .slice(0, 60);
+    .slice(0, 60)
+    .replace(/-+$/, '');
+}
+
+/**
+ * Część adresu strony auta po numerze aukcji: marka, model i rocznik, np. „ford-kuga-2022”.
+ * Bez marki powtórzonej w modelu („DS DS 7” -> „ds-7”, „Mazda Mazda3” -> „mazda-3”), bez powtórzonych
+ * słów („Combo Combo Life”) i bez rocznika wpisanego w model – rocznik auta idzie na koniec.
+ * Najwyżej ok. 70 znaków, ucięte na granicy słowa.
+ */
+export function slugAuta(marka: string, model: string, rok: number | null): string {
+  const m = slug(marka);
+  let reszta = slug(model);
+  if (m && (reszta === m || reszta.startsWith(`${m}-`))) reszta = reszta.slice(m.length).replace(/^-/, '');
+  else if (m && new RegExp(`^${m}\\d`).test(reszta)) reszta = reszta.slice(m.length); // „mazda3” -> „3”
+  const slowa: string[] = [];
+  for (const w of [m, ...reszta.split('-')].filter(Boolean)) {
+    if (/^(19|20)\d{2}$/.test(w) && rok) continue;
+    if (w !== slowa.at(-1)) slowa.push(w);
+  }
+  // rocznik zawsze na końcu – miejsce na niego rezerwujemy przed ucięciem długiej nazwy
+  const limit = rok ? 70 - 5 : 70;
+  let out = '';
+  for (const w of slowa) {
+    if (out && out.length + 1 + w.length > limit) break;
+    out = out ? `${out}-${w}` : w;
+  }
+  if (rok) out = out ? `${out}-${rok}` : String(rok);
+  return out || 'auto';
 }
 
 /** „FORD TRANSIT CUSTOM” -> „Ford Transit Custom”; skróty (VW, BMW, GTI) zostają. */

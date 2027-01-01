@@ -1,3 +1,4 @@
+import { POLE, sekretCaptcha, sprawdzCaptcha } from './captcha';
 import { getCar } from './cars';
 import { INFO_OFERTA } from './config';
 import { notifyWorker, query } from './db';
@@ -35,6 +36,24 @@ export function pola(z: Zgloszenie): Record<string, string> {
 
 const zaznaczone = (v: string | undefined) => v === 'on' || v === 'true';
 
+/**
+ * CAPTCHA formularzy, które wysyłają e-maile (oferta, powiadomienia). Zwraca powód odrzucenia albo null.
+ * Bez ALTCHA_SECRET CAPTCHA jest wyłączona (strona wtedy nie pokazuje widżetu).
+ */
+async function captcha(d: Record<string, string>, z: Zgloszenie, otrzymane: number): Promise<string | null> {
+  const sekret = sekretCaptcha();
+  if (!sekret) return null;
+  const w = await sprawdzCaptcha(d[POLE], sekret, otrzymane);
+  if (!w.ok) return w.powod;
+  // ta sama zagadka w innym zgłoszeniu = ponowne użycie; to samo zgłoszenie ponawiane po błędzie przechodzi
+  const r = await query<{ zgloszenie: string }>(
+    `insert into web.captcha_uzyte (id, zgloszenie) values ($1, $2)
+     on conflict (id) do update set id = excluded.id returning zgloszenie`,
+    [w.id, z.id],
+  );
+  return r[0]?.zgloszenie === z.id ? null : 'captcha użyta ponownie';
+}
+
 export async function przetworz(formularz: string, z: Zgloszenie): Promise<Wynik> {
   const d = pola(z);
   const otrzymane = Date.parse(z.created_at) || Date.now();
@@ -48,6 +67,8 @@ export async function przetworz(formularz: string, z: Zgloszenie): Promise<Wynik
       const adres = email(d.email);
       if (!Number.isSafeInteger(id) || id <= 0) return pominiete('brak numeru auta');
       if (!adres) return pominiete('zły e-mail');
+      const zlaCaptcha = await captcha(d, z, otrzymane);
+      if (zlaCaptcha) return pominiete(zlaCaptcha);
       const car = await getCar(id);
       if (!car) return pominiete(`nie ma auta ${id}`);
       if ((await recentRequests(adres)) >= 6) return pominiete('limit próśb o ofertę na dobę');
@@ -75,6 +96,8 @@ export async function przetworz(formularz: string, z: Zgloszenie): Promise<Wynik
       const od = intOrNull(d.od, 1950, 2100);
       const doRoku = intOrNull(d.do, 1950, 2100);
       if (od && doRoku && od > doRoku) return pominiete('rocznik od > do');
+      const zlaCaptcha = await captcha(d, z, otrzymane);
+      if (zlaCaptcha) return pominiete(zlaCaptcha);
       if ((await recentSubscriptions(adres)) >= 10) return pominiete('limit zapisów na dobę');
       await subscribe({
         email: adres,
@@ -118,6 +141,8 @@ export interface Podsumowanie {
 export async function synchronizuj(api: NetlifyApi, log: (tekst: string) => void = console.log): Promise<Podsumowanie> {
   const wynik: Podsumowanie = { przyjete: 0, pominiete: 0, bledy: 0 };
   const formularze = await api.formularze();
+  // zagadka jest ważna 2 godziny – starsze wpisy nie są już potrzebne do blokady ponownego użycia
+  if (sekretCaptcha()) await query(`delete from web.captcha_uzyte where uzyta < now() - interval '3 days'`);
   for (const nazwa of FORMULARZE) {
     for (const f of formularze.filter((x) => x.name === nazwa)) {
       const lista = await api.zgloszenia(f.id);

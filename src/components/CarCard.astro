@@ -18,12 +18,14 @@ const ended = !car.live;
         sizes={sizes}
         alt={`${car.name} ${car.year ?? ''}`}
         loading={eager ? 'eager' : 'lazy'}
+        fetchpriority={eager ? 'high' : undefined}
         decoding="async"
         width="800"
         height="600"
       />
     ) : <div class="car-card__placeholder" aria-hidden="true">{car.brand}</div>}
-    {car.cover2 && <img class="alt" src={fotoUrl(car.id, car.cover2, 1000)} srcset={srcset(car.cover2)} sizes={sizes} alt="" loading="lazy" decoding="async" width="800" height="600" aria-hidden="true" />}
+    {/* drugie zdjęcie (po najechaniu myszką) pobieramy dopiero przy najechaniu – src/scripts/karty.ts */}
+    {car.cover2 && <img class="alt" data-src={fotoUrl(car.id, car.cover2, 1000)} data-srcset={srcset(car.cover2)} sizes={sizes} alt="" decoding="async" width="800" height="600" aria-hidden="true" />}
     <div class="car-card__badges">
       <span class="chip" title={car.location || car.country}>{car.countryCode || '–'}</span>
       {car.endsAt && (
@@ -69,3 +71,6 @@ const ended = !car.live;
     background: radial-gradient(circle at 50% 60%, var(--surface-3), var(--surface));
   }
 </style>
+<script>
+  import '../scripts/karty';
+</script>

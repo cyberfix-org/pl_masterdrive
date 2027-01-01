@@ -11,7 +11,7 @@ const rok = new Date().getFullYear();
         <p class="footer-claim">Auta z europejskich aukcji – <em class="gold">z pełną kalkulacją</em>, zanim podejmiesz decyzję.</p>
       </div>
       <div>
-        <h3>Strona</h3>
+        <h2>Strona</h2>
         <ul>
           <li><a href="/aukcje">Aukcje</a></li>
           <li><a href="/#jak-to-dziala">Jak to działa</a></li>
@@ -20,7 +20,7 @@ const rok = new Date().getFullYear();
         </ul>
       </div>
       <div>
-        <h3>Kontakt</h3>
+        <h2>Kontakt</h2>
         <ul>
           <li><a href={`mailto:${firma.email}`}>{firma.email}</a></li>
           {firma.telefon && <li><a href={`tel:${firma.telefon.replace(/\s/g, '')}`}>{firma.telefon}</a></li>}
@@ -29,9 +29,10 @@ const rok = new Date().getFullYear();
         </ul>
       </div>
       <div>
-        <h3>Informacje</h3>
+        <h2>Informacje</h2>
         <ul>
           <li><a href="/polityka-prywatnosci">Polityka prywatności</a></li>
+          <li><a href="/polityka-cookies">Polityka cookies</a></li>
           <li><a href="/newsletter/wypisz">Wypisz z powiadomień</a></li>
         </ul>
       </div>

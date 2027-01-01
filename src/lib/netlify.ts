@@ -30,10 +30,15 @@ export class NetlifyApi {
     return new NetlifyApi(process.env.NETLIFY_AUTH_TOKEN?.trim() || '', process.env.NETLIFY_SITE_ID?.trim() || '');
   }
 
-  private async zapytanie(sciezka: string, method = 'GET'): Promise<Response> {
+  private async zapytanie(sciezka: string, method = 'GET', body?: unknown): Promise<Response> {
     const res = await fetch(API + sciezka, {
       method,
-      headers: { authorization: `Bearer ${this.token}`, 'user-agent': 'masterdrive-serwis' },
+      headers: {
+        authorization: `Bearer ${this.token}`,
+        'user-agent': 'masterdrive-serwis',
+        ...(body === undefined ? {} : { 'content-type': 'application/json' }),
+      },
+      body: body === undefined ? undefined : JSON.stringify(body),
       signal: AbortSignal.timeout(30_000),
     });
     if (!res.ok) {
@@ -62,5 +67,25 @@ export class NetlifyApi {
 
   async usun(zgloszenieId: string): Promise<void> {
     await this.zapytanie(`/submissions/${encodeURIComponent(zgloszenieId)}`, 'DELETE');
+  }
+
+  /**
+   * Zmienna środowiskowa funkcji Netlify tej strony (np. ALTCHA_SECRET dla /api/captcha). Funkcje
+   * widzą nową wartość od następnej publikacji, dlatego serwis ustawia ją tuż przed `netlify deploy`.
+   */
+  async ustawZmienna(klucz: string, wartosc: string): Promise<void> {
+    const strona: { account_id?: string } = await (await this.zapytanie(`/sites/${encodeURIComponent(this.siteId)}`)).json();
+    if (!strona.account_id) throw new Error('Netlify: brak account_id strony');
+    const baza = `/accounts/${encodeURIComponent(strona.account_id)}/env`;
+    const q = `?site_id=${encodeURIComponent(this.siteId)}`;
+    // bez „scopes”: zawężanie zakresu zmiennej wymaga płatnego planu; domyślnie widzą ją też funkcje
+    const zmienna = { key: klucz, values: [{ context: 'all', value: wartosc }] };
+    const obecna: { values?: { context?: string; value?: string }[] } | null = await this.zapytanie(`${baza}/${encodeURIComponent(klucz)}${q}`).then(
+      (r) => r.json(),
+      (e: Error) => (/HTTP 404/.test(e.message) ? null : Promise.reject(e)),
+    );
+    if (obecna?.values?.length === 1 && obecna.values[0].context === 'all' && obecna.values[0].value === wartosc) return;
+    if (obecna) await this.zapytanie(`${baza}/${encodeURIComponent(klucz)}${q}`, 'PUT', zmienna);
+    else await this.zapytanie(`${baza}${q}`, 'POST', [zmienna]);
   }
 }

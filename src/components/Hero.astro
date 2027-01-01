@@ -16,8 +16,8 @@ const live = stats?.live ?? 0;
       {live > 0 ? `${live} ${forma(live, 'auto', 'auta', 'aut')} na aukcjach teraz` : 'Aukcje flotowe i leasingowe z Europy'}
     </p>
     <h1 class="hero__title" id="hero-title">
-      <span class="line"><span>Licytujemy w Europie.</span></span>
-      <span class="line"><span><em>Kluczyki odbierasz</em></span></span>
+      <span class="line"><span>Licytujemy w Europie.</span></span>{' '}
+      <span class="line"><span><em>Kluczyki odbierasz</em></span></span>{' '}
       <span class="line"><span><em>w Polsce.</em></span></span>
     </h1>
     <p class="hero__lead fade-up d1">
@@ -49,9 +49,19 @@ const live = stats?.live ?? 0;
       return false;
     }
   };
-  if (host && webgl()) {
+  const start = () => {
+    if (!host || !webgl()) return;
     Promise.all([import('../scripts/hero/scene'), import('../scripts/hero/geo')])
       .then(([{ startHero }, { parseMapaAukcji }]) => startHero(host, parseMapaAukcji(host.dataset.mapa)))
       .catch((e) => console.warn('Hero 3D niedostępne:', e));
+  };
+  // Scena 3D to najcięższa część strony (three.js, shadery) – startuje po załadowaniu strony, w wolnej
+  // chwili przeglądarki, żeby nie opóźniać wyświetlenia nagłówka (LCP) ani reakcji na dotyk. Tło hero
+  // (gradient) jest widoczne od razu, mapa płynnie się pojawia. Przy oszczędzaniu danych – bez sceny.
+  const oszczedzanie = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData;
+  const wWolnejChwili = () => ('requestIdleCallback' in window ? requestIdleCallback(start, { timeout: 2500 }) : setTimeout(start, 1200));
+  if (host && !oszczedzanie) {
+    if (document.readyState === 'complete') wWolnejChwili();
+    else addEventListener('load', wWolnejChwili, { once: true });
   }
 </script>

@@ -8,6 +8,7 @@
  */
 import { pasujeDoPowiadomienia } from '../lib/filtry';
 import { zl } from '../lib/format';
+import { odnow, potwierdz } from './captcha';
 import { wyslij } from './netlify-forms';
 
 interface AutoPowiadomien {
@@ -57,7 +58,13 @@ function initAjax(form: HTMLFormElement) {
     button?.setAttribute('aria-busy', 'true');
     pokaz('', 'Wysyłam…');
     try {
+      try {
+        await potwierdz(form);
+      } catch {
+        return pokaz('error', 'Nie udało się potwierdzić, że nie jesteś robotem. Spróbuj ponownie za chwilę.');
+      }
       await wyslij(form);
+      odnow(form);
       const extra = form.querySelector<HTMLInputElement>('[name="powiadomienia"]')?.checked ? form.dataset.okPowiadomienia : '';
       pokaz('ok', [form.dataset.ok || 'Gotowe.', extra].filter(Boolean).join(' '));
       form.classList.add('is-sent');

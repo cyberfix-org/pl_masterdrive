@@ -1,0 +1,14 @@
+---
+/**
+ * /dane/karty.html – karty aut listy /aukcje od drugiej strony (bez pierwszych NA_STRONE, które są
+ * w HTML-u listy). Lista pobiera ten plik po wyświetleniu (src/scripts/aukcje.ts): jej HTML jest wtedy
+ * ok. 20 razy mniejszy, a telefon nie parsuje przy starcie ~850 kart. Kolejność i dane te same co
+ * na liście (ta sama publikacja). Nie jest stroną do oglądania – /dane/ jest wyłączone w robots.txt.
+ */
+import CarCard from '../../components/CarCard.astro';
+import { allLive } from '../../lib/cars';
+import { NA_STRONE } from '../../lib/filtry';
+
+const cars = (await allLive()).slice(NA_STRONE);
+---
+<div data-karty>{cars.map((car) => <CarCard car={car} />)}</div>

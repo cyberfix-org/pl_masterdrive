@@ -16,6 +16,7 @@ import { spawn } from 'node:child_process';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { query, zamknijBaze } from '../src/lib/db';
+import { sekretCaptcha } from '../src/lib/captcha';
 import { NetlifyApi } from '../src/lib/netlify';
 import { synchronizuj } from '../src/lib/zgloszenia';
 
@@ -113,6 +114,10 @@ export async function publikuj(powod: string): Promise<Publikacja> {
     if (ile < MIN_AUT) throw new Error(`na trwających aukcjach jest ${ile} aut (minimum PUBLIKACJA_MIN_AUT=${MIN_AUT}) – nie publikuję, sprawdź scraper`);
     log(`[publikacja] ${powod}: buduję stronę (${ile} aut)…`);
     await uruchom(bin('astro'), ['build']);
+    // sekret CAPTCHA dla funkcji /api/captcha – z .env serwisu, żeby obie strony miały ten sam
+    const sekret = sekretCaptcha();
+    if (sekret) await NetlifyApi.zEnv().ustawZmienna('ALTCHA_SECRET', sekret);
+    else log('[publikacja] bez ALTCHA_SECRET – formularze bez CAPTCHA');
     log('[publikacja] wysyłam na Netlify…');
     const out = await uruchom(
       bin('netlify'),

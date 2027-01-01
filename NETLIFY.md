@@ -94,7 +94,9 @@ Uzupełnij:
 | `NETLIFY_SITE_ID` | Project ID z kroku 1.2 |
 | `DATABASE_URL` | `postgres://autorola:HASLO@db:5432/autorola` – HASLO to `POSTGRES_PASSWORD` z `.env` scrapera (znaki specjalne w haśle zakoduj, np. `@` → `%40`) |
 | `PHOTOS_DIR` | `/Users/TWOJ_UZYTKOWNIK/repos/cyberfix/pl_autorola_scraper/output` (pełna ścieżka) |
-| `SMTP_*` | te same co w `.env` scrapera (skrzynka do wysyłki, np. Zoho/Brevo) |
+| `SMTP_*` | te same co w `.env` scrapera – Hostinger Email: `SMTP_HOST=smtp.hostinger.com`, `SMTP_PORT=587` (na Hetznerze 465 i 25 są zablokowane) |
+| `ALTCHA_SECRET` | losowy sekret CAPTCHA formularzy: `openssl rand -base64 36` (wpisz wynik, nie pokazuj go nikomu) |
+| `GOOGLE_SITE_VERIFICATION` | opcjonalnie – tylko przy weryfikacji Search Console tagiem HTML (krok 6) |
 | `FIRMA_PODMIOT` | pełna nazwa firmy do polityki prywatności |
 | `PUBLIKACJA_*` | zostaw domyślne (plan Free) albo ustaw wg tabeli wyżej |
 
@@ -169,6 +171,25 @@ docker compose --profile oferty up -d
 4. W `.env` zostaw `SITE_URL=https://masterdrive.eu` (linki w e-mailach, mapa strony). Jeśli testujesz pod
    `NAZWA.netlify.app` przed podpięciem domeny, linki w e-mailach i tak prowadzą na masterdrive.eu.
 
+## Krok 6. Google Search Console (po podpięciu domeny)
+
+1. [search.google.com/search-console](https://search.google.com/search-console) → **Dodaj usługę** →
+   **Domena** → wpisz `masterdrive.eu`.
+2. Google pokaże rekord `TXT` (`google-site-verification=…`). Dodaj go u rejestratora/w DNS Hostingera:
+   typ `TXT`, nazwa `@`, wartość skopiowana z Google. Rekordów poczty nie ruszaj (krok 5). Po kilku minutach
+   kliknij **Zweryfikuj**. Weryfikacja domeny obejmuje `https://`, `www` i wszystkie podstrony.
+   Zamiast DNS możesz wybrać usługę **Prefiks adresu URL** i metodę **Tag HTML**: wpisz wartość `content`
+   z tagu do `GOOGLE_SITE_VERIFICATION` w `.env`, przebuduj serwis (`docker compose up -d --build`)
+   i opublikuj stronę – tag pojawi się w `<head>` każdej strony.
+3. **Mapy witryn** → dodaj `https://masterdrive.eu/sitemap.xml` (jest też podana w `robots.txt`).
+4. Po kilku dniach sprawdzaj **Strony** (indeksowanie) i **Podstawowe wskaźniki internetowe** (Core Web
+   Vitals). Strony z `noindex` (potwierdzenie/wypisanie z powiadomień, „Dziękujemy”, 404) celowo nie są
+   indeksowane – Search Console pokaże je jako „Wykluczone przez tag noindex” i to jest w porządku.
+
+Przed podpięciem domeny nie zgłaszaj adresu `NAZWA.netlify.app`. Linki `canonical`, mapa strony i `llms.txt`
+biorą adres z `SITE_URL` – po przełączeniu DNS ustaw `SITE_URL=https://masterdrive.eu` i opublikuj stronę,
+a Google przeniesie ewentualny indeks adresu testowego na domenę.
+
 ## Na co dzień
 
 | Co | Jak |
@@ -197,9 +218,10 @@ Actions):
 | sekret | `WEB_DATABASE_URL` | `postgres://autorola:HASLO@db:5432/autorola` (albo rola z `db/rola-www.sql`) |
 | sekret | `NETLIFY_AUTH_TOKEN`, `NETLIFY_SITE_ID` | jak w `.env` |
 | sekret | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM` | jak w `.env` |
+| sekret | `ALTCHA_SECRET` | jak w `.env` (CAPTCHA formularzy) |
 | zmienna | `PHOTOS_DIR` | katalog output scrapera na runnerze |
 | zmienna | `PUBLIKACJA_O`, `PUBLIKACJA_CO_DNI`, `PUBLIKACJA_LIMIT_MIESIAC` | opcjonalnie (domyślnie 08:00 / 3 / 12) |
-| zmienna | `SITE_URL`, `DB_NETWORK`, `FIRMA_PODMIOT`, `FIRMA_TELEFON`, `RUNS_ON` | opcjonalnie |
+| zmienna | `SITE_URL`, `DB_NETWORK`, `FIRMA_PODMIOT`, `FIRMA_TELEFON`, `GOOGLE_SITE_VERIFICATION`, `RUNS_ON` | opcjonalnie |
 
 Jeśli serwis działa już z ręcznego `docker compose up`, workflow go podmieni – ustawienia z GitHuba
 zastąpią wtedy te z `.env`.
@@ -214,6 +236,8 @@ zastąpią wtedy te z `.env`.
 | `Ustaw NETLIFY_AUTH_TOKEN i NETLIFY_SITE_ID` / `HTTP 401` | brak albo wygasły token – krok 1.4 |
 | formularz na stronie: „Nie udało się wysłać” | formularze nie są włączone – krok 1.3, potem publikacja |
 | zgłoszenia nie trafiają do bazy | `docker compose logs serwis`; czy serwis działa? czy zgłoszenie nie jest w spamie? |
+| formularz: „Nie udało się potwierdzić, że nie jesteś robotem” | funkcja `/api/captcha` nie działa: brak `ALTCHA_SECRET` w zmiennych Netlify (zapisuje je publikacja – sprawdź log serwisu) albo publikacja bez sekretu w `.env` |
+| zgłoszenia odrzucane z powodem „captcha …” w logu serwisu | sekret w `.env` serwisu inny niż ten z ostatniej publikacji – po zmianie `ALTCHA_SECRET` przebuduj serwis i opublikuj stronę |
 | nie przychodzi e-mail z potwierdzeniem | brak `SMTP_*` w `.env` – wtedy treść e-maila jest tylko w logu serwisu |
 | „Site not available” na Netlify | skończyły się kredyty darmowego planu – Usage & billing; zmniejsz `PUBLIKACJA_CO_DNI`/limit albo przejdź na Personal |
 

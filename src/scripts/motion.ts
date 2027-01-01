@@ -72,7 +72,9 @@ if (!reduced) {
   // liczniki
   gsap.utils.toArray<HTMLElement>('[data-count]').forEach((el) => {
     const end = Number(el.dataset.count || 0);
-    if (!end) return;
+    // liczby w hero są od razu końcowe: odliczanie od zera co klatkę rysuje większy tekst, co przesuwa
+    // pomiar LCP (największy element na ekranie) na koniec animacji – ok. 3–4 s na telefonie
+    if (!end || el.closest('.hero')) return;
     const obj = { v: 0 };
     gsap.to(obj, {
       v: end,

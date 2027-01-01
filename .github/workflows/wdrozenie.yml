@@ -36,6 +36,7 @@ jobs:
       DB_NETWORK: ${{ vars.DB_NETWORK || 'pl_autorola_scraper_default' }}
       FIRMA_PODMIOT: ${{ vars.FIRMA_PODMIOT || 'MasterDrive' }}
       FIRMA_TELEFON: ${{ vars.FIRMA_TELEFON }}
+      GOOGLE_SITE_VERIFICATION: ${{ vars.GOOGLE_SITE_VERIFICATION }}
       PUBLIKACJA_O: ${{ vars.PUBLIKACJA_O || '08:00' }}
       PUBLIKACJA_CO_DNI: ${{ vars.PUBLIKACJA_CO_DNI || '3' }}
       PUBLIKACJA_LIMIT_MIESIAC: ${{ vars.PUBLIKACJA_LIMIT_MIESIAC || '12' }}
@@ -66,6 +67,7 @@ jobs:
           SMTP_USER: ${{ secrets.SMTP_USER }}
           SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
           SMTP_FROM: ${{ secrets.SMTP_FROM }}
+          ALTCHA_SECRET: ${{ secrets.ALTCHA_SECRET }}
         run: |
           for s in DATABASE_URL NETLIFY_AUTH_TOKEN NETLIFY_SITE_ID; do
             if [ -z "${!s}" ]; then echo "::error::Brak sekretu dla $s (NETLIFY.md, sekcja GitHub Actions)"; exit 1; fi

@@ -1,0 +1,37 @@
+---
+import Simple from '../layouts/Simple.astro';
+import { firma } from '../lib/config';
+// Stan faktyczny sprawdzony w kodzie strony: brak plików cookie i zapisu w pamięci przeglądarki
+// (localStorage, sessionStorage, IndexedDB), brak analityki i treści z obcych serwerów. Przy dodaniu
+// czegokolwiek, co zapisuje dane w przeglądarce, trzeba zaktualizować tę stronę (i zapytać o zgodę).
+const aktualizacja = '1 stycznia 2027';
+---
+<Simple title="Polityka cookies" description="MasterDrive nie używa plików cookie ani nie zapisuje danych w Twojej przeglądarce. Sprawdź, jak chronimy formularze bez śledzenia.">
+  <p class="eyebrow">Informacje prawne</p>
+  <h1>Polityka <em>cookies</em></h1>
+  <p>Krótko: <strong>strona masterdrive.eu nie używa plików cookie</strong> i nie zapisuje żadnych danych w Twojej przeglądarce. Dlatego nie pokazujemy banera ze zgodą na cookies – nie ma na co jej udzielać.</p>
+
+  <h2>Czym są pliki cookie</h2>
+  <p>Pliki cookie to małe pliki tekstowe, które strona może zapisać na Twoim urządzeniu, żeby rozpoznać je przy kolejnej wizycie. Podobnie działają inne technologie zapisu w przeglądarce, np. pamięć lokalna (localStorage). Służą m.in. do logowania, zapamiętywania ustawień, statystyk odwiedzin i reklam.</p>
+
+  <h2>Co zapisuje nasza strona</h2>
+  <ul>
+    <li><strong>Pliki cookie</strong> – żadnych: ani własnych, ani firm zewnętrznych.</li>
+    <li><strong>Pamięć przeglądarki</strong> (localStorage, sessionStorage, IndexedDB) – nic.</li>
+    <li><strong>Statystyki i reklamy</strong> – nie używamy narzędzi analitycznych (np. Google Analytics), pikseli reklamowych ani profilowania.</li>
+    <li><strong>Treści z obcych serwerów</strong> – czcionki, skrypty i zdjęcia ładujemy z naszej strony. Nie osadzamy map, filmów ani przycisków serwisów społecznościowych, które mogłyby zapisywać własne cookie.</li>
+  </ul>
+
+  <h2>Zabezpieczenie formularzy bez cookies</h2>
+  <p>Formularze oferty i powiadomień chronimy przed spamem zabezpieczeniem ALTCHA. Działa bez plików cookie i bez śledzenia: Twoja przeglądarka rozwiązuje w tle krótkie zadanie obliczeniowe, a wynik jest wysyłany razem z formularzem i służy tylko do odróżnienia człowieka od automatu. Zadanie wydaje i sprawdza nasza strona (hosting Netlify i nasz serwer) – bez udziału zewnętrznej firmy dostarczającej CAPTCHA, takiej jak Google.</p>
+
+  <h2>Dane techniczne serwera</h2>
+  <p>Jak każdy serwer WWW, serwery naszego dostawcy hostingu (Netlify) mogą zapisywać w dziennikach dane techniczne połączenia, np. adres IP i rodzaj przeglądarki – w celu zapewnienia działania i bezpieczeństwa strony. To nie są pliki cookie i nie trafiają na Twoje urządzenie. Więcej o danych osobowych: <a href="/polityka-prywatnosci">Polityka prywatności</a>.</p>
+
+  <h2>Jak możesz zarządzać cookies</h2>
+  <p>W ustawieniach przeglądarki możesz w każdej chwili przejrzeć i usunąć zapisane pliki cookie oraz zablokować ich zapisywanie – dla wszystkich stron albo wybranych. Instrukcje znajdziesz w pomocy swojej przeglądarki (Chrome, Safari, Firefox, Edge). Blokada cookies nie wpłynie na działanie naszej strony.</p>
+
+  <h2>Zmiany</h2>
+  <p>Jeśli kiedyś zaczniemy używać plików cookie lub innego zapisu w przeglądarce, który nie jest niezbędny do działania strony (np. statystyk), zaktualizujemy tę politykę i poprosimy Cię o zgodę, zanim cokolwiek zapiszemy.</p>
+  <p>Pytania: <a href={`mailto:${firma.email}`}>{firma.email}</a>. Ostatnia aktualizacja: {aktualizacja}.</p>
+</Simple>

@@ -1,6 +1,6 @@
 import { query } from './db';
 import type { AutoListy } from './filtry';
-import { kodKraju, ladnie, paliwo, rozliczenie, skrzynia, slug, osobowe } from './format';
+import { kodKraju, ladnie, paliwo, rozliczenie, skrzynia, slug, slugAuta, osobowe } from './format';
 
 /** Wiersz widoku web.cars (db/schema.sql). */
 interface Row {
@@ -88,7 +88,7 @@ function toCar(r: Row): Car {
   const name = [brand, model].filter(Boolean).join(' ') || ladnie(r.title);
   return {
     id,
-    href: `/aukcje/${id}-${slug(name || 'auto')}`,
+    href: `/aukcje/${id}-${brand || model ? slugAuta(brand, model, r.year) : slug(name || 'auto')}`,
     brand,
     model,
     name,
@@ -370,11 +370,11 @@ export async function allModels(): Promise<Record<string, { nazwa: string; ile: 
   return out;
 }
 
-export async function liveIds(): Promise<{ id: number; href: string; updated: Date }[]> {
+export async function liveIds(): Promise<{ id: number; href: string; updated: Date; cover: string | null }[]> {
   const rows = await query<Row & { updated_at: Date }>(`select * from web.cars where live order by ends_at`);
   return rows.map((r) => {
     const c = toCar(r);
-    return { id: c.id, href: c.href, updated: r.updated_at };
+    return { id: c.id, href: c.href, updated: r.updated_at, cover: c.cover };
   });
 }
 

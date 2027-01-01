@@ -1,0 +1,51 @@
+---
+/**
+ * CAPTCHA formularza (ALTCHA, src/lib/captcha.ts) – tylko gdy przy publikacji jest ALTCHA_SECRET.
+ * Bez JavaScriptu formularza nie da się wysłać z CAPTCHA, więc podajemy adres e-mail.
+ *
+ * Netlify Forms zapisuje tylko pola, które są w HTML formularza przy wdrożeniu – pole, które widżet
+ * tworzy dopiero w przeglądarce, przepadłoby. Dlatego rozwiązanie trafia do stałego ukrytego pola
+ * „altcha” (src/scripts/captcha.ts), a widżet ma własną nazwę pola, której nie wysyłamy.
+ */
+import 'altcha/altcha.css';
+import { sekretCaptcha } from '../lib/captcha';
+import { firma } from '../lib/config';
+const wlaczona = sekretCaptcha() !== null;
+const ustawienia = JSON.stringify({ hideFooter: true, hideLogo: true, minDuration: 600 });
+---
+{wlaczona && (
+  <div class="captcha">
+    <input type="hidden" name="altcha" value="" data-captcha-pole />
+    <altcha-widget challenge="/api/captcha" name="altcha-widzet" auto="onfocus" language="pl" type="checkbox" workers="2" configuration={ustawienia}></altcha-widget>
+    <noscript>
+      <p class="captcha__bez-js">Formularz wymaga włączonego JavaScriptu (zabezpieczenie przed spamem). Możesz też napisać do nas: <a href={`mailto:${firma.email}`}>{firma.email}</a>.</p>
+    </noscript>
+  </div>
+)}
+<style>
+  .captcha {
+    /* miejsce na widżet, zanim się załaduje – bez przesuwania formularza */
+    min-height: 54px;
+    --altcha-border-width: 1px;
+    --altcha-border-radius: var(--radius-s, 10px);
+    --altcha-max-width: 100%;
+    --altcha-padding: 0.8rem 1rem;
+    --altcha-color-base: var(--surface, #101216);
+    --altcha-color-base-content: var(--text-2, #c9c6bf);
+    --altcha-color-neutral: var(--line-2, #2a2d33);
+    --altcha-color-neutral-content: var(--text-3, #8d8a84);
+    --altcha-color-primary: var(--gold, #c9a96e);
+    --altcha-color-primary-content: #0b0c0e;
+    --altcha-color-success: var(--gold, #c9a96e);
+    --altcha-color-success-content: #0b0c0e;
+    --altcha-checkbox-border-color: var(--line-2, #2a2d33);
+    --altcha-input-background-color: transparent;
+  }
+  .captcha :global(.altcha-main) {
+    font-size: 0.9rem;
+  }
+  .captcha__bez-js {
+    color: var(--text-2);
+    font-size: 0.85rem;
+  }
+</style>
