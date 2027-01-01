@@ -160,8 +160,9 @@ docker compose --profile oferty up -d
 
    Jeśli rejestrator ma rekord `ALIAS`/`ANAME` (albo „CNAME flattening”), możesz zamiast `A` ustawić
    `ALIAS @ → apex-loadbalancer.netlify.com`. Usuń stare rekordy `A`/`AAAA`/`CNAME` dla `@` i `www`, jeśli
-   wskazują gdzie indziej. **Nie ruszaj rekordów `MX` i `TXT` poczty** (Zoho/Brevo). Z tego samego powodu nie
-   przenoś DNS-u do Netlify („Netlify DNS”), chyba że przepiszesz tam też rekordy poczty.
+   wskazują gdzie indziej. **Nie ruszaj rekordów poczty** (Hostinger Email): `MX` → `mx1`/`mx2.hostinger.com`,
+   `TXT` SPF dla `@`, `CNAME` `hostingermail-a`/`-b`/`-c._domainkey` (DKIM) i `TXT` `_dmarc`. Z tego samego powodu
+   nie przenoś DNS-u do Netlify („Netlify DNS”), chyba że przepiszesz tam też rekordy poczty.
 3. Zmiana DNS działa po kilku minutach do 48 godzin. Netlify sam wystawi certyfikat HTTPS (Let's Encrypt)
    i będzie go odnawiać – sprawdzisz to w **Domain management → HTTPS**. Ruch z `http://` i z `www`
    przekieruje na `https://masterdrive.eu`.
